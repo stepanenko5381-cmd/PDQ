@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.0",
+  "event_type": "forecast.created",
+  "event_id": "BTC-H1-20261202-0900-CREATE",
+  "forecast_id": "BTC-H1-20261202-0900",
+  "system": { "name": "PDQ", "version": "1.0.0", "model_bundle_id": "pdq_7_models_v1", "environment": "production" },
+  "timestamps": { "generated_at": "2026-12-02T09:00:04Z", "period_start": "2026-12-02T09:00:00Z", "period_end": "2026-12-02T10:00:00Z" },
+  "market": { "asset": "BTC", "symbol": "BTCUSDT", "timeframe": "1h", "price_source": "binance_spot", "reference_price": 95240.80 },
+  "prediction": { "direction": "UP", "status": "BASE_OK", "confidence_pct": 58.49, "model_agreement": true, "votes_up": 7, "votes_down": 0 },
+  "ensembles": {
+    "wide": { "direction": "UP", "confidence_pct": 57.80, "votes_up": 4, "votes_down": 0, "threshold_min_pct": 52.50, "threshold_max_pct": 59.00, "threshold_passed": true },
+    "nn":   { "direction": "UP", "confidence_pct": 59.40, "votes_up": 3, "votes_down": 0, "threshold_min_pct": 53.10, "threshold_max_pct": null, "threshold_passed": true }
+  },
+  "models": [
+    { "id": "wide_spot_candle",   "group": "WIDE", "direction": "UP", "confidence_pct": 57.10 },
+    { "id": "wide_perp_candle",   "group": "WIDE", "direction": "UP", "confidence_pct": 58.40 },
+    { "id": "wide_perp_no_green", "group": "WIDE", "direction": "UP", "confidence_pct": 56.90 },
+    { "id": "wide_no_color",      "group": "WIDE", "direction": "UP", "confidence_pct": 58.80 },
+    { "id": "SPOT_T50_100",       "group": "NN",   "direction": "UP", "confidence_pct": 56.10 },
+    { "id": "PERP24_X006",        "group": "NN",   "direction": "UP", "confidence_pct": 61.30 },
+    { "id": "NG24_A065",          "group": "NN",   "direction": "UP", "confidence_pct": 60.80 }
+  ],
+  "market_analysis": {
+    "trend":  { "direction": "DOWN", "signal_alignment": "COUNTERTREND" },
+    "chaos":  { "score": 19.56, "status": "GOOD", "trade_allowed": true },
+    "trust":  { "status": "MODERATE", "trade_allowed": true },
+    "sanity": { "status": "OK_DOWN_DRIFT", "trade_allowed": true },
+    "drift":  { "direction": "DOWN" }
+  },
+  "filters": { "ensemble_agreement": true, "wide_threshold_passed": true, "nn_threshold_passed": true, "chaos_passed": true, "sanity_passed": true, "countertrend_detected": true, "m15_required": true },
+  "trade_decision": { "action": "WAIT", "bias": "LONG", "entry_allowed": false, "reason_code": "COUNTERTREND_M15_REQUIRED",
+    "reason": "The AI forecast is bullish, but the current market trend is bearish. Wait for M15 confirmation.", "next_review_at": "2026-12-02T09:15:00Z" },
+  "m15_confirmation": { "required": true, "status": "PENDING", "checked_at": null, "price_at_m15": null, "price_change_pct": null, "confirmed": null },
+  "price_forecast": { "available": false, "expected_close": null, "expected_change_usd": null, "expected_change_pct": null,
+    "potential_upside_usd": null, "potential_downside_usd": null, "expected_high": null, "expected_low": null, "range_width_usd": null, "interval_coverage_pct": null }
+}

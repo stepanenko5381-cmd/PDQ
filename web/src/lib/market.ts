@@ -1,0 +1,31 @@
+import { config } from "./config";
+
+export interface Kline { openTime: number; open: number; high: number; low: number; close: number; closeTime: number }
+
+const cache = new Map<string, { at: number; data: unknown }>();
+async function cached<T>(key: string, ttlMs: number, f: () => Promise<T>): Promise<T> {
+  const c = cache.get(key);
+  if (c && Date.now() - c.at < ttlMs) return c.data as T;
+  const data = await f();
+  cache.set(key, { at: Date.now(), data });
+  return data;
+}
+
+export async function btcKlines(interval = "1h", limit = 168): Promise<Kline[]> {
+  return cached(`k:${interval}:${limit}`, 15_000, async () => {
+    const r = await fetch(`${config.marketDataBase}/api/v3/klines?symbol=BTCUSDT&interval=${interval}&limit=${limit}`, { cache: "no-store" });
+    if (!r.ok) throw new Error(`klines ${r.status}`);
+    const rows = (await r.json()) as (string | number)[][];
+    return rows.map(k => ({ openTime: +k[0], open: +k[1], high: +k[2], low: +k[3], close: +k[4], closeTime: +k[6] }));
+  });
+}
+
+export async function solUsd(): Promise<number> {
+  return cached("sol", 10_000, async () => {
+    const r = await fetch(`${config.marketDataBase}/api/v3/ticker/price?symbol=SOLUSDT`, { cache: "no-store" });
+    if (!r.ok) throw new Error(`sol price ${r.status}`);
+    const p = Number(((await r.json()) as { price: string }).price);
+    if (!(p > 0)) throw new Error("bad sol price");
+    return p;
+  });
+}
