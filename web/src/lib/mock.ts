@@ -2,13 +2,14 @@
 // Every mock record is tagged source="mock" and system.environment="mock" so the UI can label it.
 import sample from "../../../docs/samples/forecast.created.json";
 import { btcKlines } from "./market";
-import { tx } from "./store";
+import { read, tx } from "./store";
 import type { Direction, ForecastEvent, ForecastRecord } from "./types";
 
 const H = 3_600_000;
 
 function rng(seed: number) {
-  let s = seed >>> 0;
+  let s = (Math.imul(seed ^ 0x9e3779b9, 0x85ebca6b) ^ (seed >>> 13)) >>> 0;
+  s = Math.imul(s ^ (s >>> 16), 0x7feb352d) >>> 0;
   return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32);
 }
 
@@ -55,6 +56,9 @@ function buildEvent(startMs: number, referencePrice: number | null): ForecastEve
 /** Ensure mock slots exist for the last `hours` hours including the current one. No-op when not in mock mode. */
 export async function ensureMock(hours = 72) {
   const now = Date.now();
+  // The demo feed only runs while the engine is silent: one real event in the last 2 hours turns it off.
+  const engineLive = read(db => Object.values(db.forecasts).some(r => r.source === "engine" && now - Date.parse(r.received_at) < 2 * H));
+  if (engineLive) return;
   const cur = Math.floor(now / H) * H;
   let klines: Awaited<ReturnType<typeof btcKlines>> = [];
   try { klines = await btcKlines("1h", Math.min(hours + 1, 1000)); } catch { /* reference stays null */ }

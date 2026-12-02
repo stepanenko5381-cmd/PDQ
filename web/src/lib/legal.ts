@@ -1,0 +1,41 @@
+// Policy texts. Draft v0.1: entity, contact and governing law are added before real payments.
+export const LEGAL: Record<string, { title: string; items: [string, string][] }> = {
+  terms: { title: "Terms of service", items: [
+    ["What PDQ is", "PDQ publishes experimental, AI-generated forecasts of the direction of Bitcoin's price for each hour, and the analytics behind them. It is an information service. It does not execute trades, hold funds or give personalised advice."],
+    ["Your account", "Your account is your Solana wallet. You sign in by signing a message; this never moves funds. You are responsible for your wallet and its keys. We never ask for a seed phrase or private key."],
+    ["Early Access", "Early Access is a paid service subscription for 30 days, paid once in SOL at the quoted rate. It does not renew automatically. It is not an investment, equity, token, revenue share or promise of returns, and it does not include future products such as PDQ Pro."],
+    ["Forecasts can be wrong", "Forecasts are probabilistic. Past performance, including our public log, does not guarantee future results. You decide whether and how to trade."],
+    ["Acceptable use", "Do not resell premium data, scrape the service at scale, attack it, or use it where it is unlawful. We may suspend access for abuse. The public feed may be read and redistributed with attribution."],
+    ["Availability", "We aim to publish every hour but cannot guarantee it. Missed or late hours are shown in the log. The service may change or stop."],
+    ["Liability", "To the extent the law allows, PDQ is not liable for trading losses or indirect damages. Our total liability is limited to what you paid in the last 30 days."],
+    ["Changes", "We may update these terms. The version and date at the top identify each version; material changes are announced on the site."],
+  ] },
+  privacy: { title: "Privacy policy", items: [
+    ["What we collect", "Your public wallet address; signed sign-in messages and session data; payment transactions and their signatures; basic technical logs such as IP address and browser type, for security and abuse prevention."],
+    ["What we don't collect", "No name, email, phone number or private keys. We never see your seed phrase."],
+    ["Public by design", "Payments and forecast records live on Solana, a public blockchain. Anyone can see them, and we cannot delete them."],
+    ["Why we use it", "To sign you in, check your subscription, verify payments, prevent fraud and keep the service running."],
+    ["Sharing", "We use infrastructure providers, such as hosting and Solana RPC services, that process data on our behalf. We do not sell data."],
+    ["Retention", "Session data is kept while active and up to 30 days after. Payment records are kept as long as accounting rules require."],
+    ["Cookies and storage", "One essential session cookie and your theme choice in local storage. No advertising trackers."],
+    ["Your rights", "Depending on where you live, you may ask to access or delete off-chain data linked to your wallet."],
+  ] },
+  risk: { title: "Risk disclosure", items: [
+    ["Not advice", "PDQ provides experimental forecasts and analytics, not personalised investment advice or a recommendation to trade."],
+    ["Leverage", "Perpetual futures use leverage. You can lose your entire position, and losses can happen quickly."],
+    ["Costs", "Fees, spreads, price impact, funding and borrow rates reduce or reverse results. A correct direction can still lose money after costs."],
+    ["Timing", "A heading is published seconds after the hour starts. Prices move in that time; the entry you get is not the mark."],
+    ["Venue difference", "The result is scored on the reference market (Binance spot BTCUSDT). Prices on Solana venues differ and can move differently within the hour."],
+    ["Model risk", "Models are trained on history. Markets change, and historical accuracy does not carry forward."],
+    ["Technology", "Blockchains, RPC providers, wallets and venues can fail, delay or be attacked. Smart contracts and protocols carry their own risks."],
+    ["Your decision", "Trade only with money you can afford to lose, and use your own limits and stops."],
+  ] },
+  refunds: { title: "Payments and refunds", items: [
+    ["Price", "Early Access costs the SOL equivalent of $10 for 30 days, at a rate held for 10 minutes when you check out."],
+    ["How payment is verified", "The server checks the transaction on Solana: network, recipient, amount, payer and a one-time reference. Access starts once it is confirmed. A transaction is credited once."],
+    ["Renewal", "Manual. Paying again adds 30 days to the current end date."],
+    ["Pending payments", "If the network or our checks are slow, the payment shows as pending. Do not pay twice; it will be confirmed or flagged."],
+    ["Wrong amount or network", "Underpaid, wrong-network or expired-quote payments do not grant access. Contact us with the transaction signature and we will review it."],
+    ["Refunds", "If the service was unavailable for a substantial part of your period, or you were charged twice, we refund in SOL to the paying wallet. Market losses are not refundable."],
+  ] },
+};

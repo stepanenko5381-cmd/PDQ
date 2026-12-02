@@ -20,6 +20,8 @@ const eslintConfig = [
       "next-env.d.ts",
     ],
   },
+  // In-page anchors (/#section) and raw JSON endpoints are plain links on purpose.
+  { rules: { "@next/next/no-html-link-for-pages": "off" } },
 ];
 
 export default eslintConfig;

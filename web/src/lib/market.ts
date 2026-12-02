@@ -29,3 +29,25 @@ export async function solUsd(): Promise<number> {
     return p;
   });
 }
+
+// ---- BTC traded on Solana: Orca cbBTC/USDC pool via GeckoTerminal (free tier: ~30 req/min, so cache) ----
+const GT = "https://api.geckoterminal.com/api/v2/networks/solana/pools";
+export const SOLANA_POOL = { id: process.env.PDQ_SOLANA_POOL ?? "HxA6SKW5qA4o12fjVgTpXdq2YnZ5Zv1s7SB4FFomsyLM", name: "Orca cbBTC/USDC" };
+
+export async function solanaCandles(tf: "minute" | "hour", limit: number): Promise<Kline[]> {
+  return cached(`gt:${tf}:${limit}`, tf === "minute" ? 20_000 : 60_000, async () => {
+    const r = await fetch(`${GT}/${SOLANA_POOL.id}/ohlcv/${tf}?aggregate=1&limit=${limit}&currency=usd`, { cache: "no-store", headers: { accept: "application/json" } });
+    if (!r.ok) throw new Error(`geckoterminal ${r.status}`);
+    const rows = ((await r.json()) as { data: { attributes: { ohlcv_list: number[][] } } }).data.attributes.ohlcv_list;
+    const step = tf === "minute" ? 60_000 : 3_600_000;
+    return rows.map(k => ({ openTime: k[0] * 1000, open: k[1], high: k[2], low: k[3], close: k[4], closeTime: k[0] * 1000 + step - 1 })).sort((a, b) => a.openTime - b.openTime);
+  });
+}
+
+export async function referencePrice(): Promise<number> {
+  return cached("ref:last", 5_000, async () => {
+    const r = await fetch(`${config.marketDataBase}/api/v3/ticker/price?symbol=BTCUSDT`, { cache: "no-store" });
+    if (!r.ok) throw new Error(`ref price ${r.status}`);
+    return Number(((await r.json()) as { price: string }).price);
+  });
+}

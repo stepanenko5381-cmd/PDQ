@@ -25,7 +25,7 @@ check("public latest 200", latest.status === 200, latest.body?.forecast?.forecas
 const PREMIUM_KEYS = ["models", "ensembles", "trade_decision", "m15_confirmation", "filters", "market_analysis", "prediction"];
 check("public latest has no premium keys", PREMIUM_KEYS.every(k => !(k in (latest.body?.forecast ?? {}))));
 const hist = await call("/api/v1/forecasts/history?limit=5");
-check("history 200 + stats", hist.status === 200 && hist.body.stats.total > 0, JSON.stringify(hist.body?.stats));
+check("history 200 + stats", hist.status === 200 && hist.body.stats.published > 0, JSON.stringify(hist.body?.stats));
 check("history items have no premium keys", hist.body.items.every(i => PREMIUM_KEYS.every(k => !(k in i))));
 const kl = await call("/api/v1/market/klines?interval=1h&limit=3");
 check("klines", kl.status === 200 && kl.body.klines.length === 3);

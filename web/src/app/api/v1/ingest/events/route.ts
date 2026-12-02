@@ -37,7 +37,7 @@ export async function POST(req: Request) {
   const now = new Date().toISOString();
   const result = tx(db => {
     const cur = db.forecasts[e.forecast_id];
-    if (cur?.revisions.includes(e.event_id)) return { status: 200, body: { ok: true, duplicate: true } };
+    if (cur?.source === "engine" && cur.revisions.includes(e.event_id)) return { status: 200, body: { ok: true, duplicate: true } };
 
     if (e.event_type === "forecast.created" || e.event_type === "forecast.unavailable") {
       if (cur && cur.source === "engine") return { status: 409, body: { error: "slot_exists", message: "Forecast already created; direction is immutable" } };
