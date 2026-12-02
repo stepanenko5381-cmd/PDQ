@@ -318,12 +318,3 @@ section.tight{padding:56px 0}
 .mnav>div{position:absolute;top:46px;left:0;min-width:200px;background:var(--s1);border:1px solid var(--edge2);border-radius:12px;padding:6px;display:grid;box-shadow:0 20px 40px -20px rgba(0,0,0,.5)}
 .mnav>div a{padding:10px 12px;border-radius:8px;font-size:15px} .mnav>div a:hover{background:var(--s2)}
 @media (max-width:640px){.mnav{display:block;order:-1}.metrics{grid-template-columns:1fr 1fr}.metric{padding:14px}.metric .mv{font-size:24px;line-height:30px}}
-
-/* ---------- coingecko market context ---------- */
-.ctxgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:20px}
-.ctxgrid .mv{font-size:24px;font-weight:500;margin:6px 0 4px;color:var(--ink)}
-.ctx2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
-.ctx2 .kv a{text-decoration:underline}
-.spark{width:100%;height:64px;display:block;margin:12px 0 4px}
-@media (max-width:900px){.ctxgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.ctx2{grid-template-columns:1fr}}
-@media (max-width:520px){.ctxgrid{grid-template-columns:1fr}}
