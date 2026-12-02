@@ -29,7 +29,7 @@ A sampler (`web/src/instrumentation-node.ts`) reads CoinGecko every 5 minutes an
 
 | | |
 |---|---|
-| ![Hourly forecast](docs/screenshots/01-forecast.png) | ![Analytics with the CoinGecko crowd lamp](docs/screenshots/02-analytics.png) |
+| ![Live hour: forecast, reference, countdown and past hits](docs/screenshots/01-live-chart.png) | ![Analytics with the CoinGecko crowd lamp](docs/screenshots/02-analytics.png) |
 | ![CoinGecko derivatives context](docs/screenshots/04-coingecko-context.png) | ![Solana perps costs](docs/screenshots/05-perps.png) |
 
 Market data in the screenshots is live from CoinGecko and Jupiter at capture time. The forecast feed is the devnet demo until the engine is connected.
