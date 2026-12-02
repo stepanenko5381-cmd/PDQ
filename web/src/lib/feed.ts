@@ -1,5 +1,6 @@
 // What the site shows: engine records when the engine has ever published, demo records otherwise.
 // In engine mode every expected hourly slot appears, so a missed hour is visible instead of silently absent.
+import { crowdVs, snapshotBefore } from "./coingecko";
 import { config } from "./config";
 import { toPublic } from "./dto";
 import { ensureMock } from "./mock";
@@ -85,6 +86,19 @@ export function stats(windowHours: number | null = 72) {
     base++; if (p === a) trendHit++;
   }
 
+  // CoinGecko positioning split: how the forecast did when derivatives traders were crowded with it, against it, or balanced.
+  // Each forecast is matched with the CoinGecko reading taken before its hour began.
+  const cg = { WITH: [0, 0], AGAINST: [0, 0], BALANCED: [0, 0] } as Record<"WITH" | "AGAINST" | "BALANCED", [number, number]>;
+  const cgFilt = [0, 0];
+  for (const r of resolved) {
+    const snap = snapshotBefore(r.event.timestamps.period_start), rel = snap ? crowdVs(snap.positioning, r.event.prediction.direction) : null;
+    if (!rel) continue;
+    const hit = r.outcome!.status === "CORRECT" ? 1 : 0;
+    cg[rel][0]++; cg[rel][1] += hit;
+    if (entryAllowed(r) && rel !== "WITH") { cgFilt[0]++; cgFilt[1] += hit; }
+  }
+  const split = (k: keyof typeof cg) => ({ resolved: cg[k][0], accuracy: ratio(cg[k][1], cg[k][0]) });
+
   return {
     window_hours: windowHours,
     expected_slots: expected,
@@ -108,6 +122,8 @@ export function stats(windowHours: number | null = 72) {
     publication_coverage: ratio(rs.length, expected),
     onchain_coverage: ratio(verifiedRs.length, expected),
     baseline: { hours: base, trend: ratio(trendHit, base), countertrend: ratio(base - trendHit, base) },
+    coingecko: { hours: cg.WITH[0] + cg.AGAINST[0] + cg.BALANCED[0], with_crowd: split("WITH"), against_crowd: split("AGAINST"), balanced: split("BALANCED"),
+      entry_not_crowded: { resolved: cgFilt[0], accuracy: ratio(cgFilt[1], cgFilt[0]) } },
     mode: mode(),
   };
 }

@@ -14,6 +14,19 @@ export interface Stats {
   direction_accuracy: number | null; verified_on_chain: number; late_on_chain: number; verified_accuracy: number | null; verified_resolved: number;
   filtered_accuracy: number | null; filtered_resolved: number; signal_coverage: number | null; entry_signals: number; balanced_accuracy: number | null;
   publication_coverage: number | null; onchain_coverage: number | null; baseline: { hours: number; trend: number | null; countertrend: number | null }; mode: string;
+  coingecko?: { hours: number; with_crowd: Split; against_crowd: Split; balanced: Split; entry_not_crowded: Split };
+}
+export interface Split { resolved: number; accuracy: number | null }
+export type Positioning = "LONGS_CROWDED" | "SHORTS_CROWDED" | "BALANCED";
+export interface MarketContext {
+  time: string; plan: string; status: "live" | "stale" | "unavailable"; source: string;
+  rules: { long_crowded_at_or_above: number; short_crowded_at_or_below: number; min_venues: number };
+  spot: { price: number; volume_24h_usd: number | null; updated_at: string | null } | null;
+  perps: { venues: number; open_interest_usd: number; volume_24h_usd: number; funding_oi_weighted_pct: number; funding_min_pct: number; funding_max_pct: number; basis_oi_weighted_pct: number | null; index_oi_weighted: number | null; positioning: Positioning;
+    top: { market: string; symbol: string; price: number; funding_pct: number; basis_pct: number | null; open_interest_usd: number; volume_24h_usd: number }[] } | null;
+  solana: { symbol: string; mint: string; price: number | null; premium_vs_index_pct: number | null }[];
+  history?: { hour: string; at: string; funding_pct: number; basis_pct: number | null; oi_usd: number; positioning: Positioning; solana_premium_pct: number | null }[];
+  errors: string[];
 }
 export interface History { stats: Stats; items: Slot[] }
 export interface Venue {
