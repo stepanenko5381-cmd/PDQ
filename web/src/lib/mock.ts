@@ -1,6 +1,6 @@
 // Mock forecast source used until the engine pushes real events.
 // Every mock record is tagged source="mock" and system.environment="mock" so the UI can label it.
-import sample from "../../../docs/samples/forecast.created.json";
+import sample from "@/data/forecast.sample.json";
 import { btcKlines } from "./market";
 import { read, tx } from "./store";
 import type { Direction, ForecastEvent, ForecastRecord } from "./types";
