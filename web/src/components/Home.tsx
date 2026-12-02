@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
-import sample from "../../../docs/samples/forecast.created.json";
+import sample from "@/data/forecast.sample.json";
 import { api, fmt, type Premium, type PublicForecast, type Series, type Slot } from "@/lib/client/api";
 import { Lines, TrackChart } from "./Charts";
 import { Faq } from "./Faq";
