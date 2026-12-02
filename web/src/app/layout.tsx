@@ -1,12 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Red_Hat_Display, Red_Hat_Mono } from "next/font/google";
 import Footer from "@/components/Footer";
 import Header from "@/components/Header";
 import Providers from "@/components/Providers";
 import "./globals.css";
 
-const display = Red_Hat_Display({ subsets: ["latin"], weight: ["400", "500"], variable: "--f-display" });
-const mono = Red_Hat_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--f-mono" });
+// Fonts load from Google Fonts at runtime (next/font fetch fails in the Railway build).
+const FONTS = "https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400;500&family=Red+Hat+Mono:wght@400;500&display=swap";
 
 export const metadata: Metadata = {
   title: "PDQ · Every hour, logged",
@@ -19,8 +18,13 @@ const themeScript = `(()=>{let t;try{t=localStorage.getItem("pdq-theme")}catch(e
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" data-theme="dark" className={`${display.variable} ${mono.variable}`} suppressHydrationWarning>
-      <head><script dangerouslySetInnerHTML={{ __html: themeScript }} /></head>
+    <html lang="en" data-theme="dark" suppressHydrationWarning>
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
+        <link rel="stylesheet" href={FONTS} />
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <body>
         <Providers><Header />{children}<Footer /></Providers>
       </body>
