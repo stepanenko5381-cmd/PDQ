@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import sample from "@/data/forecast.sample.json";
 import { api, fmt, type History, type Perps, type Premium, type PublicForecast, type Series, type Slot, type Stats, type Venue } from "@/lib/client/api";
-import { Lines, TrackChart } from "./Charts";
+import { Lines, TrackChart, type HourMark } from "./Charts";
 import { Faq } from "./Faq";
 import { Icon } from "./Icon";
 import { LongBaselinesCard, MarketContextSection, positioningLamp, SolanaLiquidityCard, useMarketContext } from "./MarketContext";
@@ -174,16 +174,41 @@ function Strip() {
 
 /* ---------------- live chart ---------------- */
 function Chart() {
-  const { latest } = useFeed(); const f = latest?.forecast;
+  const { latest, history, now } = useFeed(); const f = latest?.forecast;
   const [series, setSeries] = useState<Series | null>(null);
   const [live, setLive] = useState<number | null>(null);
-  useEffect(() => { const load = () => api<Series>("/api/v1/market/series?minutes=90").then(setSeries).catch(() => {}); load(); const t = setInterval(load, 20_000); return () => clearInterval(t); }, []);
+  // Two finished hours plus the current one, refreshed every 20 s; the last price every 3 s in between.
+  useEffect(() => { const load = () => { const from = Math.floor(Date.now() / H) * H - 2 * H; api<Series>(`/api/v1/market/series?minutes=${Math.min(180, Math.ceil((Date.now() - from) / 60_000))}`).then(setSeries).catch(() => {}); };
+    load(); const t = setInterval(load, 20_000); return () => clearInterval(t); }, []);
   useEffect(() => { const tick = () => api<{ reference: { price: number } | null }>("/api/v1/market/price").then(p => setLive(p.reference?.price ?? null)).catch(() => {}); tick(); const t = setInterval(tick, 3_000); return () => clearInterval(t); }, []);
+  const curStart = Math.floor(now / H) * H;
+  const cur = f && Date.parse(f.period_start) === curStart && !latest?.stale ? f : null;
+  const hours = useMemo<HourMark[]>(() => {
+    const m = new Map<number, HourMark>();
+    for (const x of history?.items ?? []) if (x.forecast_id && x.reference_price != null) m.set(Date.parse(x.period_start), { start: Date.parse(x.period_start), ref: x.reference_price, dir: x.direction, outcome: Date.parse(x.period_end) > Date.now() ? "PENDING" : x.outcome.status });
+    if (f?.reference_price != null) m.set(Date.parse(f.period_start), { start: Date.parse(f.period_start), ref: f.reference_price, dir: f.direction, outcome: "PENDING" });
+    return [...m.values()];
+  }, [history, f]);
+  const px = live ?? series?.reference.points.at(-1)?.[1] ?? null, ref = cur?.reference_price ?? null;
+  const chg = px != null && ref ? (px / ref - 1) * 100 : null;
+  const onSide = chg == null || !cur?.direction ? null : chg === 0 ? null : (cur.direction === "UP") === (chg > 0);
+  const left = curStart + H - now, done = Math.min(100, Math.max(0, (now - curStart) / H * 100));
   return (
     <section id="chart" className="tight"><div className="wrap">
       <div className="shead"><div><h2 className="rv">This hour, live.</h2><p className="sub rv">The scoring market against the reference price. The forecast is judged on the hourly close.</p></div></div>
-      <TrackChart className="track rv" reference={series?.reference.points ?? []} solana={series?.solana.points ?? []} mark={f?.reference_price ?? null} start={f ? Date.parse(f.period_start) : null} live={live} />
-      <div className="key"><span><i style={{ background: "var(--series)" }} />{series?.reference.symbol ?? "BTCUSDT"} · Binance spot, the scoring market</span><span><i style={{ background: "var(--muted)" }} />BTC spot on Solana · {series?.solana.pool ?? "Orca cbBTC/USDC"}, CoinGecko onchain, for comparison{series?.solana.outliers_hidden ? ` (${series.solana.outliers_hidden} single prints over 0.5% from Binance not drawn)` : ""}</span><span><i style={{ background: "var(--target)" }} />Reference price</span><span><i style={{ background: "var(--acc-data)" }} />Forecast published</span></div>
+      <div className="trackw rv">
+        <div className="hud">
+          <div><div className="lbl">Forecast · {fmt.hm(new Date(curStart).toISOString())}–{fmt.hm(new Date(curStart + H).toISOString())} UTC</div>
+            <div className={`big ${cur?.direction === "UP" ? "up" : cur?.direction === "DOWN" ? "down" : ""}`}>{cur?.direction ? `${cur.direction === "UP" ? "↑" : "↓"} ${cur.direction}` : "None yet"}</div></div>
+          <div><div className="lbl">Reference</div><div className="mid num">{ref != null ? fmt.usd0(ref) : "—"}</div></div>
+          <div><div className="lbl"><span className="ldot" /> Now · Binance</div><div className="mid num">{px != null ? fmt.usd0(px) : "—"}{chg != null && <span className={`chg ${chg >= 0 ? "up" : "down"}`}> {chg >= 0 ? "+" : ""}{chg.toFixed(3)}%</span>}</div></div>
+          <div><div className="lbl">Status</div><div className="mid">{onSide == null ? <span className="tag">{cur ? "At the reference" : "Waiting"}</span> : <span className={`tag ${onSide ? "ok" : "bad"}`}>{onSide ? "On the forecast side" : "Against the forecast"}</span>}</div></div>
+          <div className="cd"><div className="lbl">Closes in</div><div className="big num" suppressHydrationWarning>{fmt.mmss(left)}</div></div>
+        </div>
+        <TrackChart className="track" reference={series?.reference.points ?? []} solana={series?.solana.points ?? []} mark={ref} start={cur ? curStart : null} live={live} hours={hours} />
+        <div className="hbar" title={`${done.toFixed(0)}% of the hour passed`}><i suppressHydrationWarning style={{ width: `${done}%` }} /></div>
+      </div>
+      <div className="key"><span><i style={{ background: "var(--series)" }} />{series?.reference.symbol ?? "BTCUSDT"} · Binance spot, the scoring market (green above the reference, red below in the current hour)</span><span><i style={{ background: "var(--muted)" }} />BTC on Solana · {series?.solana.pool ?? "Orca cbBTC/USDC"}, CoinGecko onchain{series && !series.solana.points.length ? " (no recent trades returned right now)" : ""}{series?.solana.outliers_hidden ? ` (${series.solana.outliers_hidden} single prints over 0.5% from Binance not drawn)` : ""}</span><span><i style={{ background: "var(--target)" }} />Reference price of each hour</span><span><i style={{ background: "var(--acc-data)" }} />Forecast and result (hit or miss)</span></div>
     </div></section>
   );
 }
