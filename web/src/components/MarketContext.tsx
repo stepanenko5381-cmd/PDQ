@@ -38,10 +38,10 @@ export function crowdVs(p: Positioning | undefined, dir: "UP" | "DOWN" | null | 
 /** Lamp for the Analytics console. */
 export function positioningLamp(c: MarketContext | null, dir: "UP" | "DOWN" | null | undefined) {
   const p = c?.perps;
-  if (!p || c?.status === "unavailable") return { k: "Positioning · CoinGecko", v: "—", s: "" };
+  if (!p || c?.status === "unavailable") return { k: "Crowd · CoinGecko", v: "—", s: "" };
   const rel = crowdVs(p.positioning, dir);
-  const v = `${fmt.signed(p.funding_oi_weighted_pct, 4)}%${rel === "WITH" ? ", crowded with" : rel === "AGAINST" ? ", crowd against" : ""}`;
-  return { k: "Positioning · CoinGecko", v, s: rel === "WITH" ? "warn" : "ok" };
+  const v = rel === "WITH" ? "crowded with" : rel === "AGAINST" ? "crowd against" : POS[p.positioning].t.toLowerCase();
+  return { k: "Crowd · CoinGecko", v, s: rel === "WITH" ? "warn" : "ok" };
 }
 
 const pc = (v: number | null | undefined, d = 3) => (v == null ? "—" : `${fmt.signed(v, d)}%`);
@@ -86,7 +86,7 @@ export function MarketContextSection() {
             <Spark pts={hist.map(h => h.funding_pct)} base={c?.rules.long_crowded_at_or_above ?? 0.01} />
             <p className="note">{hist.length} hourly readings stored. Each forecast is matched with the reading taken before its hour began.</p></div>
         </div>
-        <div className="book rv" style={{ marginTop: 16 }}><table><thead><tr><th>Venue</th><th className="hide-m">Contract</th><th className="r">Funding</th><th className="r">Basis</th><th className="r">Open interest</th></tr></thead>
+        <div className="book go rv" style={{ marginTop: 16 }}><table><thead><tr><th>Venue</th><th className="hide-m">Contract</th><th className="r">Funding</th><th className="r">Basis</th><th className="r">Open interest</th></tr></thead>
           <tbody>{p.top.map(t => <tr key={t.market + t.symbol}><td>{t.market}</td><td className="hide-m num">{t.symbol}</td><td className="r num">{pc(t.funding_pct, 4)}</td><td className="r num">{pc(t.basis_pct, 3)}</td><td className="r num">${fmt.compact(t.open_interest_usd)}</td></tr>)}</tbody></table></div>
       </> : <div className="card rv"><p className="ink2">{err || c?.status === "unavailable" ? "CoinGecko did not answer. Nothing is shown until it does; we do not fill in numbers." : "Loading CoinGecko data…"}</p></div>}
 

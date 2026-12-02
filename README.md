@@ -25,6 +25,15 @@ From these, `web/src/lib/coingecko.ts` derives a **positioning state**: funding 
 
 A sampler (`web/src/instrumentation-node.ts`) reads CoinGecko every 5 minutes and stores one reading per hour (60 days). When CoinGecko does not answer, nothing is filled in: the last good reading is served for 15 minutes marked stale, then the section shows "unavailable". CoinGecko is attributed wherever its data is shown.
 
+## Screenshots
+
+| | |
+|---|---|
+| ![Hourly forecast](docs/screenshots/01-forecast.png) | ![Analytics with the CoinGecko crowd lamp](docs/screenshots/02-analytics.png) |
+| ![CoinGecko derivatives context](docs/screenshots/04-coingecko-context.png) | ![Solana perps costs](docs/screenshots/05-perps.png) |
+
+Market data in the screenshots is live from CoinGecko and Jupiter at capture time. The forecast feed is the devnet demo until the engine is connected.
+
 ## How Solana is used
 
 - Every hourly forecast's basic direction is designed to be recorded on Solana, with a 60-second proof deadline (Verified / Late / Pending states).
