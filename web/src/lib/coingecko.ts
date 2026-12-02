@@ -7,8 +7,10 @@
 // Nothing is filled in when a source fails: the field is null and the status says why.
 import { read, tx } from "./store";
 
-const KEY = process.env.COINGECKO_API_KEY ?? "";
-const PLAN = (process.env.COINGECKO_PLAN ?? (KEY ? "pro" : "public")) as "pro" | "demo" | "public";
+// A key counts only if it looks like one (CG-...); an empty or placeholder value falls back to the keyless public API.
+const RAW_KEY = (process.env.COINGECKO_API_KEY ?? "").trim();
+const KEY = /^CG-[A-Za-z0-9]{10,}$/.test(RAW_KEY) ? RAW_KEY : "";
+const PLAN = (KEY ? (process.env.COINGECKO_PLAN === "demo" ? "demo" : "pro") : "public") as "pro" | "demo" | "public";
 const BASE = PLAN === "pro" ? "https://pro-api.coingecko.com/api/v3" : "https://api.coingecko.com/api/v3";
 const HEADERS: Record<string, string> = { accept: "application/json", ...(KEY ? { [PLAN === "pro" ? "x-cg-pro-api-key" : "x-cg-demo-api-key"]: KEY } : {}) };
 // Without a key, CoinGecko's onchain prices come from the same data through its public GeckoTerminal API.
