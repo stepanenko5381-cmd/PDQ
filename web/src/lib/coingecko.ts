@@ -49,8 +49,14 @@ export interface Context {
 }
 
 const num = (v: unknown) => { const x = typeof v === "string" ? parseFloat(v) : Number(v); return Number.isFinite(x) ? x : null; };
+/** Set when CoinGecko rejects the key (401/403): every later call uses the keyless public API instead of failing. */
+let keyRejected = false;
+const PUBLIC_HEADERS = { accept: "application/json" };
+export const keyStatus = () => (!KEY ? "none" : keyRejected ? "rejected" : "accepted");
 async function get<T>(url: string, headers = HEADERS): Promise<T> {
+  if (keyRejected && url.startsWith(BASE)) { url = url.replace(BASE, "https://api.coingecko.com/api/v3"); headers = PUBLIC_HEADERS; }
   const r = await fetch(url, { cache: "no-store", headers, signal: AbortSignal.timeout(8000) });
+  if ((r.status === 401 || r.status === 403) && KEY && headers !== PUBLIC_HEADERS) { keyRejected = true; return get<T>(url.replace(BASE, "https://api.coingecko.com/api/v3"), PUBLIC_HEADERS); }
   if (!r.ok) throw new Error(`${new URL(url).hostname} ${r.status}`);
   return r.json() as Promise<T>;
 }
@@ -97,7 +103,7 @@ async function perps() {
 async function solana(ref: number | null) {
   const mints = SOLANA_BTC.map(s => s.mint).join(",");
   let prices: Record<string, string> = {};
-  if (KEY) prices = (await get<{ data: { attributes: { token_prices: Record<string, string> } } }>(`${BASE}/onchain/simple/networks/solana/token_price/${mints}`)).data.attributes.token_prices;
+  if (KEY && !keyRejected) prices = (await get<{ data: { attributes: { token_prices: Record<string, string> } } }>(`${BASE}/onchain/simple/networks/solana/token_price/${mints}`).catch(() => get<{ data: { attributes: { token_prices: Record<string, string> } } }>(`${ONCHAIN_PUBLIC}/simple/networks/solana/token_price/${mints}`, PUBLIC_HEADERS))).data.attributes.token_prices;
   else prices = (await get<{ data: { attributes: { token_prices: Record<string, string> } } }>(`${ONCHAIN_PUBLIC}/simple/networks/solana/token_price/${mints}`, { accept: "application/json" })).data.attributes.token_prices;
   return SOLANA_BTC.map(s => { const p = num(prices[s.mint]); return { ...s, price: p, premium_vs_index_pct: p != null && ref ? +((p / ref - 1) * 100).toFixed(4) : null }; });
 }
@@ -119,7 +125,7 @@ export async function context(): Promise<Context> {
     ]);
     const ref = p?.index_oi_weighted ?? null;
     const sol = raw.map(x => ({ ...x, premium_vs_index_pct: x.price != null && ref ? +((x.price / ref - 1) * 100).toFixed(4) : null }));
-    const c: Context = { time: new Date().toISOString(), plan: PLAN, status: p ? "live" : "unavailable", spot: s, perps: p, solana: sol, errors };
+    const c: Context = { time: new Date().toISOString(), plan: keyRejected ? "public (key rejected)" : PLAN, status: p ? "live" : "unavailable", spot: s, perps: p, solana: sol, errors };
     if (c.status === "live") { last = { at: Date.now(), c }; snapshot(c); return c; }
     if (last && Date.now() - last.at < 15 * 60_000) return { ...last.c, status: "stale" as const, errors };
     return c;
