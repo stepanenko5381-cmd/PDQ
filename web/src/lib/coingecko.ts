@@ -163,3 +163,22 @@ export function snapshots(hours: number): Snapshot[] {
   const since = Date.now() - hours * HOUR;
   return read(db => Object.values(db.context ?? {}).filter(s => Date.parse(s.hour) >= since).sort((a, b) => a.hour.localeCompare(b.hour)));
 }
+
+/* ---------- key plan and usage (no secret is returned, only CoinGecko's own plan and counters) ---------- */
+export interface KeyInfo { status: string; plan?: string; rate_limit_per_minute?: number | null; monthly_call_credit?: number | null; used_this_month?: number | null; remaining_this_month?: number | null; checked_at: string }
+let keyCache: { at: number; k: KeyInfo } | null = null;
+export async function keyInfo(): Promise<KeyInfo> {
+  if (keyCache && Date.now() - keyCache.at < 10 * 60_000) return keyCache.k;
+  const checked_at = new Date().toISOString();
+  if (!KEY) return { status: "no key", checked_at };
+  if (PLAN !== "pro") return { status: "demo key (no /key endpoint)", checked_at };
+  try {
+    const r = await fetch(`${BASE}/key`, { cache: "no-store", headers: HEADERS, signal: AbortSignal.timeout(8000) });
+    if (!r.ok) return { status: `rejected ${r.status}`, checked_at };
+    const d = await r.json() as Record<string, unknown>;
+    const k: KeyInfo = { status: "accepted", plan: String(d.plan ?? ""), rate_limit_per_minute: num(d.rate_limit_request_per_minute), monthly_call_credit: num(d.monthly_call_credit),
+      used_this_month: num(d.current_total_monthly_calls), remaining_this_month: num(d.current_remaining_monthly_calls), checked_at };
+    keyCache = { at: Date.now(), k };
+    return k;
+  } catch (e) { return { status: `error ${e instanceof Error ? e.message : ""}`, checked_at }; }
+}

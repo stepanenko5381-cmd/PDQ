@@ -1,4 +1,4 @@
-import { context, RULES, snapshots } from "@/lib/coingecko";
+import { context, keyInfo, RULES, snapshots } from "@/lib/coingecko";
 import { json } from "@/lib/http";
 
 export const runtime = "nodejs";
@@ -8,6 +8,6 @@ export const dynamic = "force-dynamic";
 // ?history=hours adds the stored hourly readings (max 720).
 export async function GET(req: Request) {
   const h = Math.min(720, Math.max(0, Number(new URL(req.url).searchParams.get("history") ?? 0) || 0));
-  const c = await context();
-  return json({ ...c, rules: RULES, source: "CoinGecko API", history: h ? snapshots(h) : undefined }, 200, { "Cache-Control": "public, max-age=30" });
+  const [c, key] = await Promise.all([context(), keyInfo()]);
+  return json({ ...c, key, rules: RULES, source: "CoinGecko API", history: h ? snapshots(h) : undefined }, 200, { "Cache-Control": "public, max-age=30" });
 }
