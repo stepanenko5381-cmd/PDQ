@@ -14,9 +14,9 @@ export default function Header() {
   return (
     <header className={me?.wallet ? "signed" : ""}><div className="wrap hdr">
       <Link className="logo" href="/"><Logo />PDQ</Link>
-      <nav><a href="/#forecast">Forecast</a><a href="/#analytics">Analytics</a><a href="/#performance">Performance</a><a href="/#context">Context</a><a href="/#perps">Perps</a><a href="/#roadmap">Roadmap</a></nav>
+      <nav><a href="/#forecast">Forecast</a><a href="/#analytics">Analytics</a><a href="/#performance">Performance</a><a href="/#perps">Perps</a><a href="/#roadmap">Roadmap</a></nav>
       <details className="mnav"><summary aria-label="Menu"><span /><span /><span /></summary>
-        <div onClick={e => (e.currentTarget.parentElement as HTMLDetailsElement).open = false}><a href="/#forecast">Forecast</a><a href="/#analytics">Analytics</a><a href="/#performance">Performance</a><a href="/#history">History</a><a href="/#context">Context</a><a href="/#perps">Perps</a><a href="/#roadmap">Roadmap</a><a href="/#faq">FAQ</a></div></details>
+        <div onClick={e => (e.currentTarget.parentElement as HTMLDetailsElement).open = false}><a href="/#forecast">Forecast</a><a href="/#analytics">Analytics</a><a href="/#performance">Performance</a><a href="/#history">History</a><a href="/#perps">Perps</a><a href="/#roadmap">Roadmap</a><a href="/#faq">FAQ</a></div></details>
       <div className="r">
         <span className="net" title={latest?.mode === "demo" ? "Demo feed: the engine is not connected yet" : "Live engine feed"}><i style={{ background: latest?.mode === "engine" ? "var(--up)" : "var(--warn)" }} />{(process.env.NEXT_PUBLIC_SOLANA_NETWORK ?? "devnet") === "mainnet-beta" ? "Mainnet" : "Devnet demo"}</span>
         <button className="theme" onClick={toggle} aria-label="Switch theme"><i><Icon n="sun" className="sun" /><Icon n="moon" className="moon" /></i></button>
