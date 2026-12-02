@@ -83,7 +83,12 @@ function SessionProvider({ children }: { children: React.ReactNode }) {
       await api("/api/v1/auth/verify", { method: "POST", body: JSON.stringify({ wallet: pk.toBase58(), nonce: ch.nonce, signature: bs58.encode(sig) }) });
       await refresh();
       setDlg({ kind: "signed", then: thenRef.current });
-    } catch (e) { setDlg({ kind: "error", msg: e instanceof ApiError ? `Sign-in failed: ${e.code}` : "The signature was rejected." }); }
+    } catch (e) {
+      // Show what the wallet actually said, so a cancelled request and a wallet error look different.
+      const why = e instanceof Error && e.message ? e.message : "";
+      console.error("PDQ sign-in", e);
+      setDlg({ kind: "error", msg: e instanceof ApiError ? `Sign-in failed: ${e.code}` : `The wallet did not sign the message${why ? `: ${why}` : "."}` });
+    }
   };
 
   const checkout = useCallback(async () => {

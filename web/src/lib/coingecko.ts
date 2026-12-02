@@ -182,3 +182,13 @@ export async function keyInfo(): Promise<KeyInfo> {
     return k;
   } catch (e) { return { status: `error ${e instanceof Error ? e.message : ""}`, checked_at }; }
 }
+
+/** CoinGecko onchain data (network "solana"). With an accepted key: the Pro API onchain endpoints (higher limits,
+ *  minute history); without one, or if the key is rejected: the same data through the public GeckoTerminal API. */
+export function onchainSource(): "coingecko_onchain" | "geckoterminal" { return KEY && !keyRejected ? "coingecko_onchain" : "geckoterminal"; }
+export async function onchainGet<T>(path: string): Promise<{ data: T; source: "coingecko_onchain" | "geckoterminal" }> {
+  if (onchainSource() === "coingecko_onchain") {
+    try { return { data: await get<T>(`${BASE}/onchain${path}`), source: "coingecko_onchain" }; } catch { /* fall through to the public route */ }
+  }
+  return { data: await get<T>(`${ONCHAIN_PUBLIC}${path}`, PUBLIC_HEADERS), source: "geckoterminal" };
+}

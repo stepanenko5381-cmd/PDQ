@@ -1,3 +1,4 @@
+import { onchainGet } from "./coingecko";
 import { config } from "./config";
 
 export interface Kline { openTime: number; open: number; high: number; low: number; close: number; closeTime: number }
@@ -30,17 +31,17 @@ export async function solUsd(): Promise<number> {
   });
 }
 
-// ---- BTC traded on Solana: Orca cbBTC/USDC pool via GeckoTerminal (free tier: ~30 req/min, so cache) ----
-const GT = "https://api.geckoterminal.com/api/v2/networks/solana/pools";
+// ---- BTC traded on Solana: Orca cbBTC/USDC pool OHLCV from CoinGecko onchain data (Pro key), GeckoTerminal as fallback ----
 export const SOLANA_POOL = { id: process.env.PDQ_SOLANA_POOL ?? "HxA6SKW5qA4o12fjVgTpXdq2YnZ5Zv1s7SB4FFomsyLM", name: "Orca cbBTC/USDC" };
+let lastSolanaSource: "coingecko_onchain" | "geckoterminal" = "geckoterminal";
+export const solanaSource = () => lastSolanaSource;
 
 export async function solanaCandles(tf: "minute" | "hour", limit: number): Promise<Kline[]> {
-  return cached(`gt:${tf}:${limit}`, tf === "minute" ? 20_000 : 60_000, async () => {
-    const r = await fetch(`${GT}/${SOLANA_POOL.id}/ohlcv/${tf}?aggregate=1&limit=${limit}&currency=usd`, { cache: "no-store", headers: { accept: "application/json" } });
-    if (!r.ok) throw new Error(`geckoterminal ${r.status}`);
-    const rows = ((await r.json()) as { data: { attributes: { ohlcv_list: number[][] } } }).data.attributes.ohlcv_list;
+  return cached(`sol:${tf}:${limit}`, tf === "minute" ? 15_000 : 60_000, async () => {
+    const { data, source } = await onchainGet<{ data: { attributes: { ohlcv_list: number[][] } } }>(`/networks/solana/pools/${SOLANA_POOL.id}/ohlcv/${tf}?aggregate=1&limit=${limit}&currency=usd`);
+    lastSolanaSource = source;
     const step = tf === "minute" ? 60_000 : 3_600_000;
-    return rows.map(k => ({ openTime: k[0] * 1000, open: k[1], high: k[2], low: k[3], close: k[4], closeTime: k[0] * 1000 + step - 1 })).sort((a, b) => a.openTime - b.openTime);
+    return data.data.attributes.ohlcv_list.map(k => ({ openTime: k[0] * 1000, open: k[1], high: k[2], low: k[3], close: k[4], closeTime: k[0] * 1000 + step - 1 })).sort((a, b) => a.openTime - b.openTime);
   });
 }
 
