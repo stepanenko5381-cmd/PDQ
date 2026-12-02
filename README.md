@@ -1,6 +1,39 @@
 # PDQ — AI forecast feed for Solana perpetual markets
 
-Hackathon project for the Solana **Perps and Prediction Markets** hackathon (Dec 2026).
+Live: https://pdq.world
+
+Built for two Solana hackathons (Dec 2026):
+- Solana **Perps and Prediction Markets**.
+- CoinGecko x Superteam **Long Tail**, Trading & Financial Markets track: the CoinGecko market-context layer below.
+
+## How CoinGecko API is used
+
+CoinGecko data drives PDQ's derivatives context and is part of how forecasts are judged:
+
+| Endpoint | What PDQ computes |
+|---|---|
+| `/derivatives?include_tickers=unexpired` | All unexpired BTC perpetuals (30+ venues). Open-interest-weighted funding and basis, funding range, total OI and volume, OI-weighted index price. |
+| `/simple/price?ids=bitcoin` | BTC spot reference shown next to the index. |
+| `/onchain/simple/networks/solana/token_price/{cbBTC,wBTC}` | Price of BTC held on Solana; premium or discount against the perpetual index. |
+
+From these, `web/src/lib/coingecko.ts` derives a **positioning state**: funding at or above 0.01% per interval (the usual base rate) = longs crowded, at or below −0.005% = shorts crowded, otherwise balanced. Then:
+
+1. **Analytics**: a "Positioning · CoinGecko" lamp shows whether the derivatives crowd is on the same side as this hour's forecast.
+2. **Performance**: forecast accuracy is split by positioning (crowd with the forecast / against it / balanced, and entry-allowed hours not crowded with). Each forecast hour is matched with the last CoinGecko reading taken *before* the hour began, so there is no look-ahead.
+3. **Derivatives Context section** (`/#context`): live metrics, the top venues by OI, BTC-on-Solana premium, and 7 days of hourly funding.
+4. **API**: `GET /api/v1/market/context?history=168` returns the live context and stored hourly readings.
+
+A sampler (`web/src/instrumentation-node.ts`) reads CoinGecko every 5 minutes and stores one reading per hour (60 days). When CoinGecko does not answer, nothing is filled in: the last good reading is served for 15 minutes marked stale, then the section shows "unavailable". CoinGecko is attributed wherever its data is shown.
+
+## How Solana is used
+
+- Every hourly forecast's basic direction is designed to be recorded on Solana, with a 60-second proof deadline (Verified / Late / Pending states).
+- Wallet sign-in (Phantom, Solflare, Backpack) by signed message; Early Access paid in SOL, verified on-chain by the server.
+- Solana perps: Jupiter Perps BTC market data and a cost calculator; BTC on Solana (cbBTC, Wormhole wBTC) priced through CoinGecko onchain data.
+
+## Built from 1 Dec 2026
+
+The repository was started on 2 Dec 2026. Everything in it, including the CoinGecko market-context layer, was built during the hackathons. The forecasting engine itself is private and pre-existing (see below).
 
 ## What is new vs. existing
 
@@ -32,3 +65,5 @@ npm install && npm run dev
 node --env-file=.env.local scripts/e2e.mjs        # API end-to-end test
 node --env-file=.env.local scripts/e2e.mjs --pay  # + real devnet SOL payment
 ```
+
+Set `COINGECKO_API_KEY` in `.env.local` (see `.env.example`). Without a key the keyless public API is used, which is rate-limited.

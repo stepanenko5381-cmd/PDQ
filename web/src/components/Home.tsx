@@ -5,6 +5,7 @@ import { api, fmt, type History, type Perps, type Premium, type PublicForecast, 
 import { Lines, TrackChart } from "./Charts";
 import { Faq } from "./Faq";
 import { Icon } from "./Icon";
+import { MarketContextSection, positioningLamp, useMarketContext } from "./MarketContext";
 import { Info } from "./Modal";
 import { useFeed, useSession } from "./Providers";
 
@@ -26,7 +27,7 @@ export default function Home() {
   useReveal();
   return <>
     <main className="wrap"><Hero /><Strip /></main>
-    <Chart /><Analytics /><EarlyAccess /><Performance /><HistorySection /><PerpsSection /><WhySolana /><Research /><Pro /><Roadmap /><Support /><Faq />
+    <Chart /><Analytics /><EarlyAccess /><Performance /><HistorySection /><MarketContextSection /><PerpsSection /><WhySolana /><Research /><Pro /><Roadmap /><Support /><Faq />
   </>;
 }
 
@@ -226,7 +227,7 @@ const HowToUse = () => <Info text title="How to use the signal" label="How to us
 const DECISION_TIP = { ENTRY: "The configured entry conditions passed", WAIT: "Confirmation is pending; checked again at :15", SKIP: "The entry conditions were not met", UNAVAILABLE: "No decision for this hour" };
 
 function Analytics() {
-  const { me, checkout } = useSession(); const { latest } = useFeed();
+  const { me, checkout } = useSession(); const { latest } = useFeed(); const { c: mctx } = useMarketContext();
   const [prem, setPrem] = useState<PF | null>(null);
   const [preview, setPreview] = useState(false);
   const active = !!me?.subscription?.active;
@@ -263,7 +264,7 @@ function Analytics() {
             </div>
           </div>
           <div className="models">{modelsList.map((m, i) => <Gauge key={m.id} name={label(i)} score={on ? m.confidence_pct : null} i={i + 2} small dir={on ? m.direction : null} />)}</div>
-          <div className="lamps">{lampsOf(view).map(l => <div key={l.k} className={`lamp ${l.s}`}><i /><span>{l.k}</span><b>{l.v}</b></div>)}</div>
+          <div className="lamps">{[...lampsOf(view), positioningLamp(on ? mctx : null, view?.direction)].map(l => <div key={l.k} className={`lamp ${l.s}`}><i /><span>{l.k}</span><b>{l.v}</b></div>)}</div>
           <div className="legend3"><span><i style={{ background: "var(--zone)" }} />Entry zone from the signal: the ensemble must sit inside</span><span><i style={{ background: "var(--acc)" }} />Ensemble</span><span><i style={{ background: "var(--ink)" }} />Model</span></div>
           {!active && <div className="lockpane" style={preview ? { opacity: 0, pointerEvents: "none" } : undefined}><Icon n="lock" s={20} /><h3 style={{ marginTop: 6 }}>Live analytics are locked</h3><p>Early Access shows every model, threshold, filter and decision, live each hour.</p>
             <button className="btn btn-acc" style={{ width: "100%" }} onClick={checkout}>Subscribe with SOL · $10</button>
@@ -348,7 +349,11 @@ function Performance() {
       <div className="perf2">
         <div className="card rv"><div className="vh">Against simple baselines <span className="lbl">{s ? `n = ${s.baseline.hours} hours` : ""}</span></div>
           {bars.map(([k, v]) => <div key={k} className="bar"><span>{k}</span><div><i style={{ width: `${v == null ? 0 : v * 100}%` }} className={k === "PDQ forecast" ? "me" : ""} /><b style={{ left: "50%" }} /></div><span className="num">{fmt.pct(v)}</span></div>)}
-          <p className="note">Trend repeats the previous hour&apos;s move; countertrend bets against it. The line marks 50%.</p></div>
+          <p className="note">Trend repeats the previous hour&apos;s move; countertrend bets against it. The line marks 50%.</p>
+          {s?.coingecko && <><div className="vh" style={{ marginTop: 18 }}>By derivatives positioning · CoinGecko <span className="lbl">{`n = ${s.coingecko.hours} hours`}</span></div>
+            {([["Crowd with the forecast", s.coingecko.with_crowd], ["Crowd against it", s.coingecko.against_crowd], ["Balanced", s.coingecko.balanced], ["Entry allowed, not crowded with", s.coingecko.entry_not_crowded]] as const).map(([k, v]) =>
+              <div key={k} className="bar"><span>{k}</span><div><i style={{ width: `${v.accuracy == null ? 0 : v.accuracy * 100}%` }} /><b style={{ left: "50%" }} /></div><span className="num">{fmt.pct(v.accuracy)} · {v.resolved}</span></div>)}
+            <p className="note">Accuracy and scored hours, split by the CoinGecko funding reading taken before each hour began. Small samples say little.</p></>}</div>
         <div className="rv">{cum.length > 1 ? <Lines className="cum" lines={[{ data: cum, color: "--series", zero: true, label: true }]} /> : <div className="cum" />}<p className="lbl" style={{ marginTop: 8 }}>Correct minus incorrect versus a coin toss, cumulative, last {items.length} hours</p></div>
       </div>
       <p className="lbl" style={{ marginTop: 14 }}>Accuracy is not profitability: trading P&amp;L also depends on entry price, spread, fees, slippage, funding and exit rules. A short window says little; read 7D and 30D together with coverage. Historical out-of-sample research results are published separately, with their model version, once documented.</p>

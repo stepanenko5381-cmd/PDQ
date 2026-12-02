@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { config } from "./config";
 import type { ForecastRecord } from "./types";
+import type { Snapshot } from "./coingecko";
 
 export interface Nonce { nonce: string; wallet: string; message: string; expires_at: string; used: boolean }
 export interface Quote {
@@ -19,6 +20,7 @@ interface DB {
   quotes: Record<string, Quote>;
   payments: Record<string, Payment>;
   subscriptions: Record<string, Subscription>;
+  context?: Record<string, Snapshot>;
 }
 
 const empty = (): DB => ({ forecasts: {}, nonces: {}, quotes: {}, payments: {}, subscriptions: {} });

@@ -39,7 +39,7 @@ export default function Footer() {
         </div>
         <div className="ft-base">
           <p>Information only, not investment advice. Leveraged perpetual futures can lose your whole position. Forecasts are often wrong.</p>
-          <p>Charts by TradingView Lightweight Charts. Market data: Binance, GeckoTerminal, Jupiter Perps API. Not affiliated with Solana, Phoenix or Jupiter.</p>
+          <p>Charts by TradingView Lightweight Charts. Market data: <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener" style={{ textDecoration: "underline" }}>CoinGecko</a> (derivatives, spot, onchain), Binance, Jupiter Perps API. Not affiliated with Solana, Phoenix or Jupiter.</p>
         </div>
       </div>
     </footer>
