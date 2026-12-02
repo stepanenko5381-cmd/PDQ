@@ -192,3 +192,7 @@ export async function onchainGet<T>(path: string): Promise<{ data: T; source: "c
   }
   return { data: await get<T>(`${ONCHAIN_PUBLIC}${path}`, PUBLIC_HEADERS), source: "geckoterminal" };
 }
+
+/** Any CoinGecko REST path (e.g. "/coins/bitcoin/market_chart/range?..."), with the key when it is accepted. */
+export function cg<T>(path: string): Promise<T> { return get<T>(`${BASE}${path}`); }
+export const hasKey = () => !!KEY && !keyRejected;

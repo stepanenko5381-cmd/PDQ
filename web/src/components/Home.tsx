@@ -5,7 +5,7 @@ import { api, fmt, type History, type Perps, type Premium, type PublicForecast, 
 import { Lines, TrackChart } from "./Charts";
 import { Faq } from "./Faq";
 import { Icon } from "./Icon";
-import { MarketContextSection, positioningLamp, useMarketContext } from "./MarketContext";
+import { LongBaselinesCard, MarketContextSection, positioningLamp, SolanaLiquidityCard, useMarketContext } from "./MarketContext";
 import { Info } from "./Modal";
 import { useFeed, useSession } from "./Providers";
 
@@ -356,6 +356,7 @@ function Performance() {
             <p className="note">Accuracy and scored hours, split by the CoinGecko funding reading taken before each hour began. Small samples say little.</p></>}</div>
         <div className="rv">{cum.length > 1 ? <Lines className="cum" lines={[{ data: cum, color: "--series", zero: true, label: true }]} /> : <div className="cum" />}<p className="lbl" style={{ marginTop: 8 }}>Correct minus incorrect versus a coin toss, cumulative, last {items.length} hours</p></div>
       </div>
+      <div style={{ marginTop: 16 }}><LongBaselinesCard live={s?.direction_accuracy ?? null} /></div>
       <p className="lbl" style={{ marginTop: 14 }}>Accuracy is not profitability: trading P&amp;L also depends on entry price, spread, fees, slippage, funding and exit rules. A short window says little; read 7D and 30D together with coverage. Historical out-of-sample research results are published separately, with their model version, once documented.</p>
     </div></section>
   );
@@ -432,6 +433,7 @@ function PerpsSection() {
           </> : <p className="note">Live fee data is unavailable right now, so no cost is shown. We do not substitute made-up numbers.</p>}
         </div>
       </div>
+      <div style={{ marginTop: 16 }}><SolanaLiquidityCard size={N} /></div>
       <p className="lbl" style={{ marginTop: 14 }}>Perpetual futures and spot are different markets. The forecast is scored on Binance spot BTCUSDT; Orca cbBTC/USDC appears only as a spot comparison on the chart. Phoenix is connected once its BTC perpetual market data is available through our adapter.</p>
     </div></section>
   );

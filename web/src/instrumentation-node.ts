@@ -1,8 +1,13 @@
-// Samples the CoinGecko market context every 5 minutes so each forecast hour has a reading taken before it starts.
+// Background jobs: CoinGecko market context every 5 minutes (each forecast hour gets a reading taken before it starts),
+// and the long-run hourly BTC history (built once, topped up every 6 hours).
 import { context } from "./lib/coingecko";
+import { buildHistory } from "./lib/history";
 
 if (process.env.PDQ_CONTEXT_SAMPLER !== "off") {
   const tick = () => context().catch(() => undefined);
   setTimeout(tick, 5_000);
   setInterval(tick, 5 * 60_000);
+  const hist = () => buildHistory().catch(e => console.error("btc history", e instanceof Error ? e.message : e));
+  setTimeout(hist, 30_000);
+  setInterval(hist, 30 * 60_000);
 }

@@ -101,3 +101,48 @@ const HowItWorks = () => <Info text title="How positioning is computed" label="H
   <p>The last reading before each hour starts is stored with that hour. Performance then splits forecast accuracy by whether the crowd was with the forecast, against it, or balanced. Nothing after the forecast is used.</p>
   <p>BTC on Solana comes from CoinGecko onchain token prices for cbBTC and Wormhole wBTC, compared with the index price of the same perpetual tickers.</p>
 </Info>;
+
+/* ---------- BTC liquidity on Solana (CoinGecko onchain) ---------- */
+interface Pool { name: string; address: string; dex: string; token: string; liquidity_usd: number; volume_24h_usd: number; trades_24h: number }
+interface Bucket { label: string; min_usd: number; max_usd: number | null; trades: number; median_cost_bps: number | null; p90_cost_bps: number | null }
+interface Liquidity { time: string; source: string; status: string; pools: Pool[]; total_liquidity_usd: number | null; execution: { pool: string; trades: number; from: string | null; to: string | null; buckets: Bucket[] } | null }
+
+export function SolanaLiquidityCard({ size }: { size: number }) {
+  const [d, setD] = useState<Liquidity | null>(null), [err, setErr] = useState(false);
+  useEffect(() => { const load = () => api<Liquidity>("/api/v1/market/solana-liquidity").then(x => { setD(x); setErr(false); }).catch(() => setErr(true)); load(); const t = setInterval(load, 120_000); return () => clearInterval(t); }, []);
+  const ex = d?.execution, top = d?.pools[0];
+  const bucket = ex?.buckets.find(b => size >= b.min_usd && (b.max_usd == null || size < b.max_usd));
+  return (
+    <div className="card rv solliq"><div className="vh">BTC liquidity on Solana <span className="lbl">CoinGecko onchain{d?.time ? ` · ${fmt.hms(d.time)} UTC` : ""}</span></div>
+      {!d || d.status !== "live" ? <p className="note">{err || d ? "CoinGecko onchain data is unavailable right now. Nothing is shown until it returns." : "Loading…"}</p> : <>
+        <div className="kv"><span>Liquidity, top {d.pools.length} cbBTC and wBTC pools</span><span className="num">${fmt.compact(d.total_liquidity_usd ?? 0)}</span></div>
+        {top && size > 0 && <div className="kv"><span>Your size vs {top.name} on {top.dex}</span><span className="num">{(size / top.liquidity_usd * 100).toFixed(2)}% of the pool</span></div>}
+        <div className="book go" style={{ marginTop: 10 }}><table><thead><tr><th>Pool</th><th className="hide-m">DEX</th><th className="r">Liquidity</th><th className="r">24h volume</th><th className="r hide-m">24h trades</th></tr></thead>
+          <tbody>{d.pools.slice(0, 6).map(p => <tr key={p.address}><td>{p.name}</td><td className="hide-m">{p.dex}</td><td className="r num">${fmt.compact(p.liquidity_usd)}</td><td className="r num">${fmt.compact(p.volume_24h_usd)}</td><td className="r num hide-m">{p.trades_24h.toLocaleString("en-US")}</td></tr>)}</tbody></table></div>
+        {ex && <>
+          <div className="vh" style={{ marginTop: 16 }}>Measured price impact in {ex.pool} <span className="lbl">last {ex.trades} trades{ex.from ? `, ${fmt.hm(ex.from)}–${fmt.hm(ex.to!)} UTC` : ""}</span></div>
+          {ex.buckets.map(b => <div key={b.label} className={`kv ${bucket === b ? "hl" : ""}`}><span>{b.label} · {b.trades} trades</span><span className="num">{b.median_cost_bps != null ? `median ${b.median_cost_bps} bps · p90 ${b.p90_cost_bps} bps` : "no trades this size"}</span></div>)}
+          <p className="note">Effective price of each swap against CoinGecko&apos;s cbBTC price at that trade. A small sample, refreshed every 2 minutes; the pool&apos;s swap fee may not be fully included. Measured, not a quote.</p>
+        </>}
+      </>}
+    </div>
+  );
+}
+
+/* ---------- long-run baselines (CoinGecko hourly history) ---------- */
+interface Long { from: string | null; to: string | null; hours: number; up_share: number | null; trend: number | null; countertrend: number | null; years: { year: number; hours: number; up_share: number; trend: number; countertrend: number }[]; status: string }
+export function LongBaselinesCard({ live }: { live: number | null }) {
+  const [d, setD] = useState<Long | null>(null);
+  useEffect(() => { api<Long>("/api/v1/research/baselines").then(setD).catch(() => setD(null)); }, []);
+  return (
+    <div className="card rv"><div className="vh">Long-run baselines · CoinGecko <span className="lbl">{d?.status === "ready" ? `${d.hours.toLocaleString("en-US")} hours, ${d.from?.slice(0, 4)}–${d.to?.slice(0, 4)}` : ""}</span></div>
+      {d?.status !== "ready" ? <p className="note">{d?.status === "building" ? "Hourly BTC history since 2018 is being loaded from CoinGecko. It appears here when complete." : "Not available."}</p> : <>
+        {([["PDQ forecast, this window", live], ["Always UP", d.up_share], ["Trend (repeat last hour)", d.trend], ["Countertrend", d.countertrend]] as [string, number | null][]).map(([k, v]) =>
+          <div key={k} className="bar"><span>{k}</span><div><i style={{ width: `${v == null ? 0 : v * 100}%` }} className={k.startsWith("PDQ") ? "me" : ""} /><b style={{ left: "50%" }} /></div><span className="num">{fmt.pct(v)}</span></div>)}
+        <div className="book go" style={{ marginTop: 12 }}><table><thead><tr><th>Year</th><th className="r">Hours</th><th className="r">Up hours</th><th className="r">Trend</th><th className="r">Countertrend</th></tr></thead>
+          <tbody>{d.years.map(y => <tr key={y.year}><td className="num">{y.year}</td><td className="r num">{y.hours.toLocaleString("en-US")}</td><td className="r num">{fmt.pct(y.up_share)}</td><td className="r num">{fmt.pct(y.trend)}</td><td className="r num">{fmt.pct(y.countertrend)}</td></tr>)}</tbody></table></div>
+        <p className="note">Hourly BTC prices from CoinGecko since 2018. A baseline is right when its call matches the next hour&apos;s move. The bar PDQ must clear over time is the best of these, not 50%.</p>
+      </>}
+    </div>
+  );
+}
