@@ -5,10 +5,23 @@ export interface PublicForecast {
   reference_price: number | null; direction: Dir | null; available: boolean; period_start: string; period_end: string; generated_at: string; received_at: string;
   outcome: { status: "PENDING" | "CORRECT" | "INCORRECT" | "FLAT" | "NO_DATA"; close_price: number | null; resolved_at: string | null };
   proof: { status: string; network: string; signature: string | null; account: string | null; published_at: string | null } | null;
+  proof_state: "VERIFIED" | "PENDING" | "LATE" | "UNVERIFIED" | "DEMO";
 }
 export type Slot = PublicForecast | { forecast_id: null; period_start: string; period_end: string; missed: true };
 export interface Latest { mode: "engine" | "demo"; forecast: PublicForecast | null; stale: boolean | null; server_time: string; next_forecast_at: string }
-export interface History { stats: { window_hours: number; expected_slots: number; published: number; missed: number; resolved: number; correct: number; incorrect: number; flat: number; pending: number; direction_accuracy: number | null; verified_on_chain: number; mode: string }; items: Slot[] }
+export interface Stats {
+  window_hours: number | null; expected_slots: number; published: number; missed: number; resolved: number; correct: number; incorrect: number; flat: number; pending: number;
+  direction_accuracy: number | null; verified_on_chain: number; late_on_chain: number; verified_accuracy: number | null; verified_resolved: number;
+  filtered_accuracy: number | null; filtered_resolved: number; signal_coverage: number | null; entry_signals: number; balanced_accuracy: number | null;
+  publication_coverage: number | null; onchain_coverage: number | null; baseline: { hours: number; trend: number | null; countertrend: number | null }; mode: string;
+}
+export interface History { stats: Stats; items: Slot[] }
+export interface Venue {
+  venue: "jupiter" | "phoenix"; market: string; status: "live" | "stale" | "unavailable" | "not_connected"; url: string | null; updated_at: string | null;
+  price: number | null; change_24h_pct: number | null; volume_24h_usd: number | null; open_fee_pct: number | null; borrow_long_pct_hour: number | null; borrow_short_pct_hour: number | null;
+  long_liquidity_usd: number | null; short_liquidity_usd: number | null; long_utilization_pct: number | null; short_utilization_pct: number | null; max_price_impact_fee_pct: number | null;
+}
+export interface Perps { time: string; venues: Venue[] }
 export interface Price { time: string; reference: { source: string; symbol: string; price: number } | null; solana: { pool: string; price: number; at: string } | null }
 export interface Series { reference: { symbol: string; points: [number, number][] }; solana: { pool: string; points: [number, number][] } }
 export interface Me { wallet: string | null; network: string; subscription: { active: boolean; expires_at: string | null } | null }
@@ -44,5 +57,7 @@ export const fmt = {
   dt: (t: string | number) => new Date(t).toISOString().slice(0, 16).replace("T", " "),
   signed: (v: number, d = 2) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d })}`,
   mmss: (ms: number) => { const s = Math.max(0, Math.floor(ms / 1000)); return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; },
+  pct: (v: number | null | undefined, d = 1) => (v == null ? "—" : `${(v * 100).toFixed(d)}%`),
+  compact: (v: number) => v.toLocaleString("en-US", { notation: "compact", maximumFractionDigits: 1 }),
   short: (a?: string | null) => (a ? `${a.slice(0, 4)}…${a.slice(-4)}` : ""),
 };

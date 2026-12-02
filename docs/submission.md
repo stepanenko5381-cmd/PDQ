@@ -36,8 +36,8 @@ Built during the hackathon:
 - [ ] Demo video
 
 ## Links
-- GitHub: (public repo URL)
-- Live demo: (Railway URL)
+- GitHub: https://github.com/stepanenko5381-cmd/PDQ
+- Live demo: https://pdq.world (backup: https://pdq-production.up.railway.app)
 - Video: (2–3 min)
 
 ## Team

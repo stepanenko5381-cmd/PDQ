@@ -4,6 +4,7 @@ import { config } from "./config";
 import { toPublic } from "./dto";
 import { ensureMock } from "./mock";
 import { resolvePending } from "./outcome";
+import { proofState } from "./proof";
 import { read } from "./store";
 import type { ForecastRecord } from "./types";
 
@@ -45,12 +46,45 @@ export function slots(limit: number): Slot[] {
   return out;
 }
 
-export function stats(windowHours = 72) {
-  const since = Date.now() - windowHours * H;
-  const rs = records().filter(r => Date.parse(r.event.timestamps.period_start) >= since);
-  const resolved = rs.filter(r => r.outcome && (r.outcome.status === "CORRECT" || r.outcome.status === "INCORRECT"));
+const scored = (r: ForecastRecord) => r.outcome?.status === "CORRECT" || r.outcome?.status === "INCORRECT";
+const actualDir = (r: ForecastRecord): "UP" | "DOWN" | null => {
+  const c = r.outcome?.close_price, ref = r.event.market.reference_price;
+  return c == null || ref == null || c === ref ? null : c > ref ? "UP" : "DOWN";
+};
+// Final entry permission: ENTRY at :00, or WAIT that was confirmed at :15.
+const entryAllowed = (r: ForecastRecord) => r.event.trade_decision?.action === "ENTRY" || (r.event.trade_decision?.action === "WAIT" && r.event.m15_confirmation?.confirmed === true);
+const ratio = (a: number, b: number) => (b ? +(a / b).toFixed(4) : null);
+
+/** windowHours = null means all history. */
+export function stats(windowHours: number | null = 72) {
+  const all = records();
+  const since = windowHours == null ? -Infinity : Date.now() - windowHours * H;
+  const rs = all.filter(r => Date.parse(r.event.timestamps.period_start) >= since);
+  const resolved = rs.filter(scored);
   const correct = resolved.filter(r => r.outcome!.status === "CORRECT").length;
-  const expected = Math.min(windowHours, rs.length ? Math.ceil((Date.now() - Math.min(...rs.map(r => Date.parse(r.event.timestamps.period_start)))) / H) : 0);
+  const firstStart = rs.length ? Math.min(...rs.map(r => Date.parse(r.event.timestamps.period_start))) : null;
+  const span = firstStart == null ? 0 : Math.ceil((Date.now() - firstStart) / H);
+  const expected = windowHours == null ? span : Math.min(windowHours, span);
+
+  const proofs = rs.map(proofState);
+  const verifiedRs = rs.filter((_, i) => proofs[i] === "VERIFIED");
+  const verifiedResolved = verifiedRs.filter(scored);
+  const filtered = rs.filter(entryAllowed), filteredResolved = filtered.filter(scored);
+
+  // Balanced accuracy: mean recall over the hours that actually closed up and down.
+  const upHours = resolved.filter(r => actualDir(r) === "UP"), downHours = resolved.filter(r => actualDir(r) === "DOWN");
+  const recUp = ratio(upHours.filter(r => r.outcome!.status === "CORRECT").length, upHours.length);
+  const recDown = ratio(downHours.filter(r => r.outcome!.status === "CORRECT").length, downHours.length);
+
+  // Simple baselines on the same hours: trend = repeat the previous hour's actual move, countertrend = the opposite.
+  const byStart = new Map(all.map(r => [Date.parse(r.event.timestamps.period_start), r]));
+  let base = 0, trendHit = 0;
+  for (const r of resolved) {
+    const prev = byStart.get(Date.parse(r.event.timestamps.period_start) - H), a = actualDir(r), p = prev ? actualDir(prev) : null;
+    if (!a || !p) continue;
+    base++; if (p === a) trendHit++;
+  }
+
   return {
     window_hours: windowHours,
     expected_slots: expected,
@@ -61,8 +95,19 @@ export function stats(windowHours = 72) {
     incorrect: resolved.length - correct,
     flat: rs.filter(r => r.outcome?.status === "FLAT").length,
     pending: rs.filter(r => !r.outcome || r.outcome.status === "PENDING").length,
-    direction_accuracy: resolved.length ? +(correct / resolved.length).toFixed(4) : null,
-    verified_on_chain: rs.filter(r => r.proof?.status === "ON_CHAIN_VERIFIED").length,
+    direction_accuracy: ratio(correct, resolved.length),
+    verified_on_chain: verifiedRs.length,
+    late_on_chain: proofs.filter(p => p === "LATE").length,
+    verified_accuracy: ratio(verifiedResolved.filter(r => r.outcome!.status === "CORRECT").length, verifiedResolved.length),
+    verified_resolved: verifiedResolved.length,
+    filtered_accuracy: ratio(filteredResolved.filter(r => r.outcome!.status === "CORRECT").length, filteredResolved.length),
+    filtered_resolved: filteredResolved.length,
+    signal_coverage: ratio(filtered.length, rs.length),
+    entry_signals: filtered.length,
+    balanced_accuracy: recUp != null && recDown != null ? +((recUp + recDown) / 2).toFixed(4) : null,
+    publication_coverage: ratio(rs.length, expected),
+    onchain_coverage: ratio(verifiedRs.length, expected),
+    baseline: { hours: base, trend: ratio(trendHit, base), countertrend: ratio(base - trendHit, base) },
     mode: mode(),
   };
 }

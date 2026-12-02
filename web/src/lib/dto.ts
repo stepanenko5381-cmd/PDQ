@@ -1,4 +1,5 @@
 // Explicit allowlists. Public DTO must never include premium fields.
+import { proofState } from "./proof";
 import type { ForecastRecord } from "./types";
 
 export function toPublic(r: ForecastRecord) {
@@ -20,6 +21,7 @@ export function toPublic(r: ForecastRecord) {
     received_at: r.received_at,
     outcome: r.outcome ?? { status: "PENDING", close_price: null, resolved_at: null },
     proof: r.proof ?? null,
+    proof_state: proofState(r),           // VERIFIED | PENDING | LATE | UNVERIFIED | DEMO
   };
 }
 

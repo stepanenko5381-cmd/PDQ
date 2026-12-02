@@ -152,8 +152,8 @@ function SessionProvider({ children }: { children: React.ReactNode }) {
             {dlg.kind === "quote" && <Quote q={dlg.quote} active={!!me?.subscription?.active} onPay={() => pay(dlg.quote)} />}
             {dlg.kind === "paying" && <><div className="spin" /><p className="center">{dlg.step}</p><p className="center lbl" style={{ marginTop: 4 }}>Keep this window open</p></>}
             {dlg.kind === "paid" && <><div className="okc"><Icon n="check" s={24} /></div><p className="center" style={{ fontSize: 18 }}>Active until {fmt.date(dlg.until)}</p>
-              <p className="center ink2" style={{ fontSize: 14, marginTop: 4 }}>The bridge is unlocked.</p>
-              <button className="btn btn-acc" style={{ width: "100%", marginTop: 18 }} onClick={() => { close(); location.href = "/#instruments"; }}>Open the bridge</button></>}
+              <p className="center ink2" style={{ fontSize: 14, marginTop: 4 }}>Advanced AI Intelligence is unlocked.</p>
+              <button className="btn btn-acc" style={{ width: "100%", marginTop: 18 }} onClick={() => { close(); location.href = "/#analytics"; }}>Open Advanced Intelligence</button></>}
             {dlg.kind === "error" && <><p className="ink2">{dlg.msg}</p><button className="btn btn-line" style={{ width: "100%", marginTop: 16 }} onClick={close}>Close</button></>}
           </div></>}
       </dialog>
@@ -174,7 +174,7 @@ function Quote({ q, active, onPay }: { q: Quote; active: boolean; onPay: () => v
     <div className="kv"><span>Access</span><span>{active ? "+30 days to your current end date" : "30 days from confirmation"}</span></div>
     <div className="kv"><span>Renewal</span><span>manual</span></div>
     <button className="btn btn-acc" style={{ width: "100%", marginTop: 16 }} disabled={expired} onClick={onPay}>{expired ? "Quote expired, reopen" : "Pay with wallet"}</button>
-    <p className="fine">Solana {NETWORK}. The server checks the transfer on-chain before granting access. {NETWORK === "devnet" && <>Test SOL: faucet.solana.com. </>}See <a href="/refunds" style={{ textDecoration: "underline" }}>payments and refunds</a>.</p>
+    <p className="fine">A purchase of current analytics for 30 days. Not an investment, share or promise of profit, and it does not include future PDQ Pro. Solana {NETWORK}. The server checks the transfer on-chain before granting access. {NETWORK === "devnet" && <>Test SOL: faucet.solana.com. </>}See <a href="/refunds" style={{ textDecoration: "underline" }}>payments and refunds</a>.</p>
   </>;
 }
 

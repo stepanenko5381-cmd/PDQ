@@ -26,11 +26,11 @@ export default function Account() {
             <div className="vh">Early Access <span className="tag ok">Active</span></div><div className="num" style={{ fontSize: 28 }}>{left} days left</div>
             <div className="days"><i style={{ width: `${Math.min(100, left / 30 * 100)}%` }} /></div><div className="lbl">until {fmt.date(sub!.expires_at!)} · manual renewal</div>
             <button className="btn btn-line" style={{ marginTop: 16 }} onClick={checkout}>Add 30 days · $10</button></> : <>
-            <div className="vh">Early Access <span className="tag">Not active</span></div><p className="ink2">Unlock the bridge: every dial, lamp and order, each hour.</p>
+            <div className="vh">Early Access <span className="tag">Not active</span></div><p className="ink2">Unlock Advanced AI Intelligence: every model, threshold, filter and decision, each hour.</p>
             <button className="btn btn-acc" style={{ marginTop: 16 }} onClick={checkout}>Subscribe · $10 / 30 days</button></>}</div>
-          <div className="card"><div className="vh">This watch <Link className="lbl" href="/#instruments">Open the bridge</Link></div>
+          <div className="card"><div className="vh">This hour&apos;s forecast <Link className="lbl" href="/#analytics">Open Advanced Intelligence</Link></div>
             {f ? <div className="mini"><span className="dir" style={{ color: f.direction === "DOWN" ? "var(--down)" : "var(--up)" }}>{f.direction === "DOWN" ? "↓ Down" : "↑ Up"}</span>
-              <div><div className="num">{fmt.hm(f.period_start)}–{fmt.hm(f.period_end)} UTC</div><div className="lbl">mark <span className="num">{f.reference_price != null ? fmt.usd(f.reference_price) : "—"}</span></div></div></div> : <p className="ink2">No heading yet.</p>}</div>
+              <div><div className="num">{fmt.hm(f.period_start)}–{fmt.hm(f.period_end)} UTC</div><div className="lbl">reference <span className="num">{f.reference_price != null ? fmt.usd(f.reference_price) : "—"}</span></div></div></div> : <p className="ink2">Awaiting next AI forecast.</p>}</div>
           <div className="card"><div className="vh">Payments</div>
             <table><thead><tr><th>Date, UTC</th><th className="r">Amount</th><th className="hide-m">Transaction</th><th>Status</th></tr></thead>
               <tbody>{pays?.length ? pays.map(p => <tr key={p.signature}><td className="num">{fmt.dt(p.verified_at)}</td><td className="r num">{(p.lamports / 1e9).toFixed(4)} SOL</td>

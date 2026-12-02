@@ -8,8 +8,8 @@ import "./globals.css";
 const FONTS = "https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400;500&family=Red+Hat+Mono:wght@400;500&display=swap";
 
 export const metadata: Metadata = {
-  title: "PDQ · Every hour, logged",
-  description: "One AI heading for Bitcoin every hour, recorded on Solana and scored in public. Built for Solana perps.",
+  title: "PDQ · AI Bitcoin Forecasting",
+  description: "AI-powered Bitcoin forecasting for perpetual futures markets. An hourly direction forecast, publicly verifiable on Solana, with advanced model analytics and live Solana perps data.",
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 

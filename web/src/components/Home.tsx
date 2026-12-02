@@ -1,14 +1,17 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
 import sample from "@/data/forecast.sample.json";
-import { api, fmt, type Premium, type PublicForecast, type Series, type Slot } from "@/lib/client/api";
+import { api, fmt, type History, type Perps, type Premium, type PublicForecast, type Series, type Slot, type Stats, type Venue } from "@/lib/client/api";
 import { Lines, TrackChart } from "./Charts";
 import { Faq } from "./Faq";
 import { Icon } from "./Icon";
+import { Info } from "./Modal";
 import { useFeed, useSession } from "./Providers";
 
 const H = 3_600_000;
 const isF = (s: Slot): s is PublicForecast => s.forecast_id !== null;
+const PREVIEW = "pdq:preview";
+const openPreview = () => { window.dispatchEvent(new Event(PREVIEW)); document.getElementById("analytics")?.scrollIntoView({ behavior: "smooth" }); };
 
 /* reveal-on-view, one observer for the page */
 function useReveal() {
@@ -23,8 +26,31 @@ export default function Home() {
   useReveal();
   return <>
     <main className="wrap"><Hero /><Strip /></main>
-    <Read /><Bridge /><Trade /><Log /><Community /><Next /><Faq />
+    <Chart /><Analytics /><EarlyAccess /><Performance /><HistorySection /><PerpsSection /><WhySolana /><Research /><Pro /><Roadmap /><Support /><Faq />
   </>;
+}
+
+/* ---------------- shared bits ---------------- */
+const PROOF: Record<string, { t: string; c: string; tip: string }> = {
+  VERIFIED: { t: "Verified", c: "ok", tip: "Recorded on Solana within 60 seconds of the hour's start" },
+  PENDING: { t: "Pending", c: "warn", tip: "Waiting for the Solana record to be confirmed" },
+  LATE: { t: "Late", c: "bad", tip: "Recorded on Solana after the 60-second deadline; not counted as a timely proof" },
+  UNVERIFIED: { t: "Unverified", c: "", tip: "No valid Solana record for this forecast" },
+  DEMO: { t: "Demo · not on-chain", c: "", tip: "Demo feed: this forecast was not recorded on Solana" },
+  MISSED: { t: "Missed", c: "bad", tip: "No forecast was published for this hour" },
+};
+function ProofTag({ f }: { f: PublicForecast | null }) {
+  const st = f ? f.proof_state : "MISSED", p = PROOF[st];
+  const sig = f?.proof?.signature;
+  return <span className="prooftag">
+    <span className={`tag ${p.c}`} title={p.tip}>{st === "VERIFIED" && <Icon n="shield" s={12} />}{p.t}</span>
+    {sig && (st === "VERIFIED" || st === "LATE") && <a className="ink-line" href={`https://explorer.solana.com/tx/${sig}?cluster=${f!.proof!.network}`} target="_blank" rel="noopener">{sig.slice(0, 8)}… <Icon n="ext" s={12} /></a>}
+  </span>;
+}
+function Result({ s }: { s: PublicForecast["outcome"]["status"] }) {
+  if (s === "CORRECT") return <span className="res up"><Icon n="check" s={14} />Correct</span>;
+  if (s === "INCORRECT") return <span className="res down"><Icon n="x" s={14} />Incorrect</span>;
+  return <span className="muted">{s === "FLAT" ? "Flat" : s === "NO_DATA" ? "No data" : "Pending"}</span>;
 }
 
 /* ---------------- compass ---------------- */
@@ -43,49 +69,75 @@ function Compass({ dir, start, now }: { dir: "UP" | "DOWN" | null; start: number
     return <line key={a} x1={C + r1 * Math.cos(rad)} y1={C + r1 * Math.sin(rad)} x2={C + 226 * Math.cos(rad)} y2={C + 226 * Math.sin(rad)} stroke={big ? "var(--ink2)" : "var(--muted)"} strokeWidth={big ? 1.5 : 1} opacity={big ? 1 : 0.5} />; }), []);
   const k = start ? Math.min(0.9999, Math.max(0, (now - start) / H)) : 0, r = 238, a = k * 2 * Math.PI;
   const prog = `M ${C} ${C - r} A ${r} ${r} 0 ${k > 0.5 ? 1 : 0} 1 ${(C + r * Math.sin(a)).toFixed(1)} ${(C - r * Math.cos(a)).toFixed(1)}`;
+  const col = dir === "DOWN" ? "var(--down)" : "var(--up)";
   return (
-    <svg viewBox="0 0 480 480" role="img" aria-label={dir ? `Compass: heading ${dir.toLowerCase()} for this hour` : "Compass: no heading yet"}>
+    <svg viewBox="0 0 480 480" role="img" aria-label={dir ? `Forecast compass: ${dir} for this hour` : "Forecast compass: no forecast yet"}>
       <circle cx={C} cy={C} r={232} fill="var(--s1)" stroke="var(--edge2)" /><circle cx={C} cy={C} r={176} fill="none" stroke="var(--edge)" />{ticks}
-      <path d={`M ${C - 150} ${C} A 150 150 0 0 1 ${C + 150} ${C}`} fill="none" stroke="var(--up)" strokeWidth={10} opacity={0.14} />
-      <path d={`M ${C + 150} ${C} A 150 150 0 0 1 ${C - 150} ${C}`} fill="none" stroke="var(--down)" strokeWidth={10} opacity={0.14} />
-      <text x={C + 28} y={C - 96} fontSize={13} fill="var(--muted)">close above the mark</text>
-      <text x={C + 28} y={C + 106} fontSize={13} fill="var(--muted)">close below the mark</text>
-      <text x={C} y={62} textAnchor="middle" fontSize={22} fontWeight={500} fill="var(--up)">UP</text>
-      <text x={C} y={436} textAnchor="middle" fontSize={22} fontWeight={500} fill="var(--down)">DOWN</text>
+      <path d={`M ${C - 150} ${C} A 150 150 0 0 1 ${C + 150} ${C}`} fill="none" stroke="var(--up)" strokeWidth={10} opacity={dir === "UP" ? 0.5 : 0.14} />
+      <path d={`M ${C + 150} ${C} A 150 150 0 0 1 ${C - 150} ${C}`} fill="none" stroke="var(--down)" strokeWidth={10} opacity={dir === "DOWN" ? 0.5 : 0.14} />
+      <text x={C + 28} y={C - 96} fontSize={13} fill="var(--muted)">close above reference</text>
+      <text x={C + 28} y={C + 106} fontSize={13} fill="var(--muted)">close below reference</text>
+      <text x={C} y={62} textAnchor="middle" fontSize={24} fontWeight={500} fill="var(--up)">UP</text>
+      <text x={C} y={438} textAnchor="middle" fontSize={24} fontWeight={500} fill="var(--down)">DOWN</text>
       <text x={40} y={C + 5} textAnchor="middle" fontFamily="var(--mono)" fontSize={11} fill="var(--muted)">:45</text>
       <text x={440} y={C + 5} textAnchor="middle" fontFamily="var(--mono)" fontSize={11} fill="var(--muted)">:15</text>
       {start && <path d={prog} fill="none" stroke="var(--acc)" strokeWidth={3} strokeLinecap="round" />}
-      {dir && <g ref={needle} id="needle"><path d={`M${C} 84 L${C + 16} ${C} L${C} ${C + 18} L${C - 16} ${C} Z`} fill="var(--acc)" /><path d={`M${C} 396 L${C + 16} ${C} L${C} ${C - 18} L${C - 16} ${C} Z`} fill="var(--s3)" /></g>}
+      {dir && <g ref={needle} id="needle"><path d={`M${C} 84 L${C + 16} ${C} L${C} ${C + 18} L${C - 16} ${C} Z`} fill={col} /><path d={`M${C} 396 L${C + 16} ${C} L${C} ${C - 18} L${C - 16} ${C} Z`} fill="var(--s3)" /></g>}
       <circle cx={C} cy={C} r={10} fill="var(--bg)" stroke="var(--brass)" strokeWidth={2} />
     </svg>
   );
 }
 
-/* ---------------- hero ---------------- */
+const HowToRead = () => <Info title="How to read the forecast">
+  <p>UP means the model expects the hourly close above the reference price. DOWN means it expects a close below that price. The forecast stays fixed throughout the hour.</p>
+  <p>The reference price is BTCUSDT on Binance spot at the start of the hour. The ring around the compass shows how much of the hour has passed.</p>
+  <p>The basic forecast is recorded on Solana as a public proof. Solana records the forecast, not a trade.</p>
+</Info>;
+
+/* ---------------- hero + live forecast ---------------- */
 function Hero() {
   const { latest, price, now } = useFeed(); const { checkout } = useSession();
-  const f = latest?.forecast, live = f && !latest?.stale;
-  const start = f ? Date.parse(f.period_start) : null, end = f ? Date.parse(f.period_end) : null;
-  const px = price?.reference?.price ?? null, d = px != null && f?.reference_price != null ? px - f.reference_price : null;
+  const f = latest?.forecast;
+  const current = !!f && !latest?.stale;
+  const live = current && f!.available && !!f!.direction;
+  const start = f ? Date.parse(f.period_start) : null;
+  const nextAt = latest?.next_forecast_at ? Date.parse(latest.next_forecast_at) : null;
+  const curStart = Math.floor(now / H) * H;
+  const px = price?.reference?.price ?? null, d = live && px != null && f?.reference_price != null ? px - f.reference_price : null;
+  const up = f?.direction === "UP";
+  // explicit states instead of a blank compass
+  const state = !f ? "none" : live ? "live" : current ? "unavailable" : now - (nextAt ? nextAt - H : curStart) > 5 * 60_000 ? "missing" : "delayed";
   return (
-    <div className="hero">
-      <div className="cbox"><div className="compass"><Compass dir={live ? f!.direction : null} start={live ? start : null} now={now} /></div></div>
-      <div>
-        <div className="watch"><i />Bitcoin · this watch <span className="num">{f ? `${fmt.hm(f.period_start)}–${fmt.hm(f.period_end)}` : "—"}</span> UTC
-          {latest?.mode === "demo" && <span className="tag" title="The engine is not connected yet; this is a demo feed">Demo feed</span>}</div>
-        {live ? <>
-          <div className="head">Heading <span className={f!.direction === "UP" ? "" : "down"} style={f!.direction === "DOWN" ? { color: "var(--down)" } : undefined}>{f!.direction === "UP" ? "up." : "down."}</span></div>
-          <p className="mark">PDQ&apos;s AI expects BTC to close the hour {f!.direction === "UP" ? "above" : "below"} <b className="num">{f!.reference_price != null ? fmt.usd(f!.reference_price) : "the mark"}</b>.</p>
-        </> : <>
-          <div className="head" style={{ fontSize: 64, lineHeight: "68px" }}>{f ? "Setting the heading…" : "Waiting for the first watch."}</div>
-          <p className="mark">{f ? "The heading for this hour has not arrived yet. We never fill a gap with a guess." : "The log starts with the engine's first published hour."}</p>
-        </>}
-        <div className="reads">
-          <div><div className="lbl">Now · {price?.reference?.symbol ?? "BTCUSDT"}</div><div className="v num">{px != null ? fmt.usd(px) : "—"}</div></div>
-          <div><div className="lbl">vs the mark</div><div className={`v num ${d == null ? "" : d >= 0 ? "up" : "down"}`}>{d != null ? fmt.signed(d) : "—"}</div></div>
-          <div><div className="lbl">Watch ends in</div><div className="v num">{end ? fmt.mmss(end - now) : "—"}</div></div>
+    <div className="hero-wrap">
+      <div className="hero-top">
+        <h1>AI-Powered Bitcoin Forecasting</h1>
+        <p className="sub">Building the next generation of AI price prediction technology for perpetual futures markets.</p>
+      </div>
+      <div className="hero" id="forecast">
+        <div className="cbox"><div className="compass"><Compass dir={live ? f!.direction : null} start={live ? start : curStart} now={now} /></div></div>
+        <div>
+          <div className="watch"><i />Bitcoin · forecast period <span className="num">{live ? `${fmt.hm(f!.period_start)}–${fmt.hm(f!.period_end)}` : `${fmt.hm(curStart)}–${fmt.hm(curStart + H)}`}</span> UTC
+            {latest?.mode === "demo" && <span className="tag warn" title="The engine is not connected yet; this is a demo feed on devnet">Devnet demo</span>}<HowToRead /></div>
+          {live ? <>
+            <div className="lbl" style={{ marginTop: 14 }}>AI forecast</div>
+            <div className={`dirbig ${up ? "up" : "down"}`}><Icon n={up ? "up" : "down"} s={64} /><span>{up ? "UP" : "DOWN"}</span></div>
+            <p className="mark">BTC is expected to close this hour {up ? "above" : "below"} the reference price.</p>
+          </> : <>
+            <div className="head waiting">{state === "none" ? "Awaiting next AI forecast" : state === "unavailable" ? "No forecast this hour" : state === "missing" ? "Forecast missing" : "Awaiting next AI forecast"}</div>
+            <p className="mark">{state === "none" ? "The history starts with the engine's first published hour."
+              : state === "unavailable" ? "The engine reported that no forecast is available for this hour. It is shown as missed in the history."
+              : state === "missing" ? "This hour's forecast has not arrived. It will be shown as missed; we never fill a gap with a guess."
+              : "The forecast for this hour is being published. Delays are shown, never hidden."}</p>
+          </>}
+          <div className="reads">
+            <div><div className="lbl">Reference price</div><div className="v num">{live && f!.reference_price != null ? fmt.usd(f!.reference_price) : "—"}</div></div>
+            <div><div className="lbl">Now · {price?.reference?.symbol ?? "BTCUSDT"}</div><div className="v num">{px != null ? fmt.usd(px) : "—"}</div></div>
+            <div><div className="lbl">vs reference</div><div className={`v num ${d == null ? "" : d >= 0 ? "up" : "down"}`}>{d != null ? fmt.signed(d) : "—"}</div></div>
+            <div><div className="lbl">Time left</div><div className="v num">{fmt.mmss(curStart + H - now)}</div></div>
+          </div>
+          <div className="proofrow"><span className="lbl">Solana Proof</span>{live ? <ProofTag f={f!} /> : <span className="tag">No forecast to prove yet</span>}</div>
+          <div className="cta"><button className="btn btn-acc" onClick={checkout}>Unlock Advanced Intelligence · $10</button><button className="btn btn-line" onClick={openPreview}>Preview a sample forecast</button></div>
         </div>
-        <div className="cta"><button className="btn btn-acc" onClick={checkout}>Unlock the instruments · $10</button><a className="btn btn-line" href="#read">How to read the compass</a></div>
       </div>
     </div>
   );
@@ -97,13 +149,13 @@ function Strip() {
   const nextAt = latest?.next_forecast_at;
   if (!items.length) return null;
   return <>
-    <div className="strip-h"><span>Last watches: heading and result</span><span>Logged on Solana, nothing torn out</span></div>
+    <div className="strip-h"><span>Recent forecasts: direction and result</span><span>{latest?.mode === "demo" ? "Devnet demo · not recorded on-chain" : "Basic forecasts are recorded on Solana"}</span></div>
     <div className="strip">
       {items.map((s, i) => {
         const cur = Date.parse(s.period_end) > Date.now();
-        if (!isF(s)) return <div key={s.period_start} className="w" style={{ "--d": i } as React.CSSProperties} title="No heading was published for this hour"><span className="t num">{fmt.hm(s.period_start)}</span><span className="f muted"><Icon n="minus" s={18} /></span><span className="lbl">missed</span></div>;
+        if (!isF(s)) return <div key={s.period_start} className="w" style={{ "--d": i } as React.CSSProperties} title="No forecast was published for this hour"><span className="t num">{fmt.hm(s.period_start)}</span><span className="f muted"><Icon n="minus" s={18} /></span><span className="lbl">missed</span></div>;
         const o = s.outcome.status;
-        return <div key={s.forecast_id} className={`w ${cur ? "now" : ""}`} style={{ "--d": i } as React.CSSProperties} title={`${fmt.hm(s.period_start)} UTC · ${s.direction?.toLowerCase()} · ${o.toLowerCase()}`}>
+        return <div key={s.forecast_id} className={`w ${cur ? "now" : ""}`} style={{ "--d": i } as React.CSSProperties} title={`${fmt.hm(s.period_start)} UTC · ${s.direction ?? "none"} · ${o.toLowerCase()}`}>
           <span className="t num">{fmt.hm(s.period_start)}</span>
           <span className={`f ${s.direction === "UP" ? "up" : "down"}`}><Icon n={s.direction === "UP" ? "up" : "down"} s={18} /></span>
           {cur ? <span className="lbl">live</span> : o === "CORRECT" || o === "INCORRECT" ? <span className={`o ${o === "CORRECT" ? "ok" : "bad"}`}><Icon n={o === "CORRECT" ? "check" : "x"} s={12} /></span> : <span className="lbl">{o === "FLAT" ? "flat" : "…"}</span>}
@@ -114,33 +166,27 @@ function Strip() {
   </>;
 }
 
-/* ---------------- how to read + live track ---------------- */
-function Read() {
+/* ---------------- live chart ---------------- */
+function Chart() {
   const { latest } = useFeed(); const f = latest?.forecast;
   const [series, setSeries] = useState<Series | null>(null);
   useEffect(() => { const load = () => api<Series>("/api/v1/market/series?minutes=90").then(setSeries).catch(() => {}); load(); const t = setInterval(load, 30_000); return () => clearInterval(t); }, []);
   return (
-    <section id="read"><div className="wrap">
-      <h2 className="rv">How to read the compass.</h2>
-      <p className="sub rv">One hour is one watch. At the start of each watch PDQ sets a heading and logs it on Solana.</p>
-      <div className="read3">
-        <div className="card rv"><span className="ico"><Icon n="up" s={20} /></span><div><h3>The needle</h3><p>UP or DOWN: will BTC close this hour above or below the mark. Set once at :00, never moved inside the hour.</p></div></div>
-        <div className="card rv"><span className="ico"><Icon n="minus" s={20} /></span><div><h3>The mark</h3><p>The price to beat: {f?.symbol ?? "BTCUSDT"} on {f?.price_source === "binance_spot" ? "Binance spot" : f?.price_source ?? "the reference market"} at the start of the watch. The dashed line below.</p></div></div>
-        <div className="card rv"><span className="ico"><Icon n="shield" s={20} /></span><div><h3>The log</h3><p>The heading is written to Solana seconds after :00. After the close it is scored against the mark, right or wrong.</p></div></div>
-      </div>
+    <section id="chart" className="tight"><div className="wrap">
+      <div className="shead"><div><h2 className="rv">This hour, live.</h2><p className="sub rv">The scoring market against the reference price. The forecast is judged on the hourly close.</p></div></div>
       <TrackChart className="track rv" reference={series?.reference.points ?? []} solana={series?.solana.points ?? []} mark={f?.reference_price ?? null} start={f ? Date.parse(f.period_start) : null} />
-      <div className="key"><span><i style={{ background: "var(--series)" }} />{series?.reference.symbol ?? "BTCUSDT"}, the scoring market</span><span><i style={{ background: "var(--muted)" }} />BTC on Solana · {series?.solana.pool ?? "Orca cbBTC/USDC"}</span><span><i style={{ background: "var(--target)" }} />Mark to beat</span><span><i style={{ background: "var(--acc-data)" }} />Heading logged</span></div>
+      <div className="key"><span><i style={{ background: "var(--series)" }} />{series?.reference.symbol ?? "BTCUSDT"} · Binance spot, the scoring market</span><span><i style={{ background: "var(--muted)" }} />BTC spot on Solana · {series?.solana.pool ?? "Orca cbBTC/USDC"}, for comparison</span><span><i style={{ background: "var(--target)" }} />Reference price</span><span><i style={{ background: "var(--acc-data)" }} />Forecast published</span></div>
     </div></section>
   );
 }
 
-/* ---------------- bridge (premium) ---------------- */
+/* ---------------- advanced AI intelligence (premium) ---------------- */
 type PF = NonNullable<Premium["forecast"]>;
 const SC: [number, number] = [50, 66];
 const ang = (v: number) => -90 + (Math.max(SC[0], Math.min(SC[1], v)) - SC[0]) / (SC[1] - SC[0]) * 180;
 const arc = (a1: number, a2: number, r: number) => { const p = (a: number) => [100 + r * Math.sin(a * Math.PI / 180), 100 - r * Math.cos(a * Math.PI / 180)]; const [x1, y1] = p(a1), [x2, y2] = p(a2); return `M ${x1.toFixed(1)} ${y1.toFixed(1)} A ${r} ${r} 0 ${a2 - a1 > 180 ? 1 : 0} 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`; };
 
-function Gauge({ name, score, min, max, ens, i, small }: { name: string; score: number | null; min?: number | null; max?: number | null; ens?: boolean; i: number; small?: boolean }) {
+function Gauge({ name, sub, score, min, max, ens, i, small, dir }: { name: string; sub?: string; score: number | null; min?: number | null; max?: number | null; ens?: boolean; i: number; small?: boolean; dir?: "UP" | "DOWN" | null }) {
   const ticks = [];
   for (let v = SC[0]; v <= SC[1]; v += 2) { const a = ang(v), big = v % 4 === 2, q = (x: number) => [100 + x * Math.sin(a * Math.PI / 180), 100 - x * Math.cos(a * Math.PI / 180)]; const [x1, y1] = q(big ? 70 : 74), [x2, y2] = q(80);
     ticks.push(<line key={v} x1={x1} y1={y1} x2={x2} y2={y2} stroke="var(--muted)" strokeWidth={big ? 1.5 : 1} opacity={big ? 1 : 0.5} />); }
@@ -149,77 +195,89 @@ function Gauge({ name, score, min, max, ens, i, small }: { name: string; score: 
       <svg viewBox="0 0 200 116">
         {min != null && <path d={arc(ang(min), ang(max ?? SC[1]), 84)} fill="none" stroke="var(--zone)" strokeWidth={10} />}
         <path d={arc(-90, 90, 80)} fill="none" stroke="var(--s3)" strokeWidth={2} />{ticks}
-        {!small && <><text x={22} y={114} fontFamily="var(--mono)" fontSize={11} fill="var(--muted)">50</text><text x={178} y={114} textAnchor="end" fontFamily="var(--mono)" fontSize={11} fill="var(--muted)">66</text></>}
+        {!small && <><text x={22} y={114} fontFamily="var(--mono)" fontSize={11} fill="var(--muted)">50%</text><text x={178} y={114} textAnchor="end" fontFamily="var(--mono)" fontSize={11} fill="var(--muted)">66%</text></>}
         <g className="nd" style={{ "--a": `${ang(score ?? 50).toFixed(1)}deg`, "--d": i } as React.CSSProperties}><line x1={100} y1={100} x2={100} y2={small ? 34 : 28} stroke={ens ? "var(--acc)" : "var(--ink)"} strokeWidth={small ? 2.5 : 3} strokeLinecap="round" /></g>
         <circle cx={100} cy={100} r={small ? 6 : 7} fill="var(--brass)" />
       </svg>
-      <div className={`nm ${small ? "m" : ""}`}>{name}</div>
-      <div className="vl">{score != null ? score.toFixed(1) : "—"}{min != null && !small && <> <span className="lbl">zone {min}–{max ?? 66}</span></>}</div>
+      <div className={`nm ${small ? "m" : ""}`}>{name}{sub && <span className="lbl"> · {sub}</span>}</div>
+      <div className="vl">{score != null ? <>{dir && <span className={dir === "UP" ? "up" : "down"}>{dir === "UP" ? "↑" : "↓"} </span>}{score.toFixed(1)}%</> : "—"}</div>
+      {min != null && !small && <div className="lbl zone">entry zone ≥ {min}%{max != null ? ` and < ${max}%` : ""}</div>}
     </div>
   );
 }
 
 function lampsOf(f: PF | null) {
-  const ma = f?.market_analysis ?? {}, p = f?.prediction;
+  const ma = f?.market_analysis ?? {}, p = f?.prediction, m15 = f?.m15_confirmation;
   const counter = ma.trend?.signal_alignment === "COUNTERTREND";
   return [
-    { k: "Agreement", v: p?.votes_up != null ? `${f!.direction === "UP" ? p.votes_up : p.votes_down} of ${(p.votes_up ?? 0) + (p.votes_down ?? 0)} agree` : "—", s: p?.model_agreement ? "ok" : "warn" },
+    { k: "Model agreement", v: p?.votes_up != null ? `${f!.direction === "UP" ? p.votes_up : p.votes_down} of ${(p.votes_up ?? 0) + (p.votes_down ?? 0)} agree` : "—", s: p?.model_agreement ? "ok" : "warn" },
     { k: "Market chaos", v: ma.chaos?.score != null ? `${ma.chaos.score.toFixed(1)} ${(ma.chaos.status ?? "").toLowerCase()}` : "—", s: ma.chaos?.trade_allowed === false ? "warn" : "ok" },
     { k: "Signal sanity", v: (ma.sanity?.status ?? "—").toLowerCase().replace(/_/g, " "), s: ma.sanity?.trade_allowed === false ? "warn" : "ok" },
     { k: "Hourly trend", v: ma.trend?.direction ? `${ma.trend.direction.toLowerCase()}${counter ? ", countertrend" : ""}` : "—", s: counter ? "warn" : "ok" },
+    { k: "M15 confirmation", v: !m15 ? "—" : !m15.required ? "not required" : m15.confirmed === true ? "confirmed" : m15.confirmed === false ? "not confirmed" : "pending", s: m15?.required && m15.confirmed !== true ? "warn" : "ok" },
   ];
 }
 
-function Bridge() {
+const HowToUse = () => <Info text title="How to use the signal" label="How to use the signal">
+  <p>Review the strategy filters and entry status. ENTRY means the configured conditions passed; WAIT means confirmation is pending; SKIP means the conditions were not met. This is analytical information, not an executed order.</p>
+  <p>A WAIT is checked again at :15 (M15 confirmation). The hourly forecast itself never changes; only the entry status can.</p>
+  <p>The forecast is scored on the hourly close, but exits, stops and risk management belong to your own strategy. PDQ does not execute trades.</p>
+</Info>;
+const DECISION_TIP = { ENTRY: "The configured entry conditions passed", WAIT: "Confirmation is pending; checked again at :15", SKIP: "The entry conditions were not met", UNAVAILABLE: "No decision for this hour" };
+
+function Analytics() {
   const { me, checkout } = useSession(); const { latest } = useFeed();
   const [prem, setPrem] = useState<PF | null>(null);
   const [preview, setPreview] = useState(false);
   const active = !!me?.subscription?.active;
+  useEffect(() => { const on = () => setPreview(true); window.addEventListener(PREVIEW, on); return () => window.removeEventListener(PREVIEW, on); }, []);
   useEffect(() => {
     if (!active) { setPrem(null); return; }
     const load = () => api<Premium>("/api/v1/premium/latest").then(r => setPrem(r.forecast)).catch(() => setPrem(null));
     load(); const t = setInterval(load, 60_000); return () => clearInterval(t);
   }, [active, latest?.forecast?.forecast_id]);
-  // preview uses the documented sample event, clearly labelled as an example
-  const example = useMemo(() => { const s = sample as unknown as { prediction: PF["prediction"]; ensembles: PF["ensembles"]; models: PF["models"]; market_analysis: PF["market_analysis"]; trade_decision: PF["trade_decision"] };
-    return { direction: "UP", prediction: s.prediction, ensembles: s.ensembles, models: s.models, market_analysis: s.market_analysis, trade_decision: s.trade_decision } as unknown as PF; }, []);
+  // The preview is the documented sample event, clearly labelled as an example. Live premium data is only served to subscribers.
+  const example = useMemo(() => { const s = sample as unknown as { prediction: PF["prediction"]; ensembles: PF["ensembles"]; models: PF["models"]; market_analysis: PF["market_analysis"]; trade_decision: PF["trade_decision"]; m15_confirmation: PF["m15_confirmation"] };
+    return { direction: "UP", prediction: s.prediction, ensembles: s.ensembles, models: s.models, market_analysis: s.market_analysis, trade_decision: s.trade_decision, m15_confirmation: s.m15_confirmation } as unknown as PF; }, []);
   const view = active ? prem : preview ? example : null;
   const on = !!view;
   const wide = view?.ensembles?.wide, nn = view?.ensembles?.nn, td = view?.trade_decision;
   const teleAng = !on ? -60 : td?.action === "ENTRY" ? 60 : td?.action === "WAIT" ? 0 : -60;
   const modelsList = view?.models ?? (sample as unknown as { models: PF["models"] }).models;
+  const label = (i: number) => { const m = modelsList[i]; const n = modelsList.slice(0, i + 1).filter(x => x.group === m.group).length; return `${m.group} ${n}`; };
   return (
-    <section id="instruments"><div className="wrap">
-      <div className="shead"><div><h2 className="rv">The bridge: why the needle points {latest?.forecast?.direction === "DOWN" ? "down" : "up"}.</h2>
-        <p className="sub rv">Seven models vote. Two ensembles must sit inside their zone. Filters light up. The telegraph gives the order.</p></div>
-        {preview && !active && <span className="tag warn">Example, not a live forecast</span>}</div>
+    <section id="analytics"><div className="wrap">
+      <div className="shead"><div><h2 className="rv">Advanced AI Intelligence</h2>
+        <p className="sub rv">Go beyond the basic UP or DOWN forecast. Explore the individual predictions of seven AI models, ensemble confidence, signal thresholds, market conditions and entry confirmation filters.</p>
+        <p className="sub rv" style={{ marginTop: 6 }}>Understand not only what our system predicts, but also how reliable the current signal is and whether the strategy&apos;s entry conditions are met.</p></div>
+        <div className="shead-r">{preview && !active && <span className="tag warn">Sample forecast, not live</span>}<HowToUse /></div></div>
       <div className="bridge">
         <div className={`console rv ${on ? "live-on" : ""}`}>
           <div className="c-top">
-            <Gauge name="WIDE ensemble" score={wide?.confidence_pct ?? null} min={wide?.threshold_min_pct} max={wide?.threshold_max_pct} ens i={0} />
-            <Gauge name="NN ensemble" score={nn?.confidence_pct ?? null} min={nn?.threshold_min_pct} max={nn?.threshold_max_pct} ens i={1} />
+            <Gauge name="WIDE ensemble" sub="4 models" score={wide?.confidence_pct ?? null} min={wide?.threshold_min_pct} max={wide?.threshold_max_pct} ens i={0} dir={on ? wide?.direction : null} />
+            <Gauge name="NN ensemble" sub="3 models" score={nn?.confidence_pct ?? null} min={nn?.threshold_min_pct} max={nn?.threshold_max_pct} ens i={1} dir={on ? nn?.direction : null} />
             <div className="g tele">
               <svg viewBox="0 0 240 150"><Tele /><g className="hd" style={{ transform: `rotate(${teleAng}deg)` }}><line x1={120} y1={120} x2={120} y2={20} stroke="var(--ink)" strokeWidth={3} strokeLinecap="round" /><circle cx={120} cy={20} r={6} fill="var(--acc)" /></g>
-                <circle cx={120} cy={120} r={9} fill="var(--brass)" /><text x={120} y={146} textAnchor="middle" fontSize={13} fill="var(--muted)">Order for this watch</text></svg>
-              <div className="why">{td ? `${td.reason}${td.next_review_at ? ` Check at ${fmt.hm(td.next_review_at)}.` : ""}` : "Order hidden"}</div>
+                <circle cx={120} cy={120} r={9} fill="var(--brass)" /><text x={120} y={146} textAnchor="middle" fontSize={13} fill="var(--muted)">Trade Decision</text></svg>
+              <div className="why" title={td ? DECISION_TIP[td.action] : undefined}>{td ? `${td.action}: ${td.reason}${td.next_review_at ? ` Next check ${fmt.hm(td.next_review_at)} UTC.` : ""}` : "Decision hidden"}</div>
             </div>
           </div>
-          <div className="models">{modelsList.map((m, i) => <Gauge key={m.id} name={m.id} score={on ? m.confidence_pct : null} i={i + 2} small />)}</div>
+          <div className="models">{modelsList.map((m, i) => <Gauge key={m.id} name={label(i)} score={on ? m.confidence_pct : null} i={i + 2} small dir={on ? m.direction : null} />)}</div>
           <div className="lamps">{lampsOf(view).map(l => <div key={l.k} className={`lamp ${l.s}`}><i /><span>{l.k}</span><b>{l.v}</b></div>)}</div>
-          <div className="legend3"><span><i style={{ background: "var(--zone)" }} />Threshold zone: the needle must be inside</span><span><i style={{ background: "var(--acc)" }} />Ensemble</span><span><i style={{ background: "var(--ink)" }} />Model</span></div>
-          {!active && <div className="lockpane" style={preview ? { opacity: 0, pointerEvents: "none" } : undefined}><Icon n="lock" s={20} /><h3 style={{ marginTop: 6 }}>The bridge is locked</h3><p>Subscribers see every dial, lamp and order, live each hour.</p>
-            <button className="btn btn-acc" style={{ width: "100%" }} onClick={checkout}>Unlock · $10 / 30 days</button>
-            <button className="btn btn-line btn-sm" style={{ width: "100%", marginTop: 8 }} onClick={() => setPreview(true)}>Preview an example</button></div>}
+          <div className="legend3"><span><i style={{ background: "var(--zone)" }} />Entry zone from the signal: the ensemble must sit inside</span><span><i style={{ background: "var(--acc)" }} />Ensemble</span><span><i style={{ background: "var(--ink)" }} />Model</span></div>
+          {!active && <div className="lockpane" style={preview ? { opacity: 0, pointerEvents: "none" } : undefined}><Icon n="lock" s={20} /><h3 style={{ marginTop: 6 }}>Live analytics are locked</h3><p>Early Access shows every model, threshold, filter and decision, live each hour.</p>
+            <button className="btn btn-acc" style={{ width: "100%" }} onClick={checkout}>Subscribe with SOL · $10</button>
+            <button className="btn btn-line btn-sm" style={{ width: "100%", marginTop: 8 }} onClick={() => setPreview(true)}>Preview a sample forecast</button></div>}
         </div>
         <div className="sidebar">
-          <div className="card"><div className="lbl">Early Access</div><div className="price">$10</div><p className="ink2">30 days · paid once in SOL · no auto-renewal</p>
-            <button className="btn btn-acc" style={{ width: "100%", marginTop: 18 }} onClick={checkout}>{active ? `Active until ${fmt.date(me!.subscription!.expires_at!)} · add 30 days` : me?.wallet ? "Subscribe with SOL" : "Connect wallet to subscribe"}</button>
-            {preview && !active && <button className="btn btn-line btn-sm" style={{ width: "100%", marginTop: 8 }} onClick={() => setPreview(false)}>Back to the locked view</button>}
-            <p className="fine">Every subscription funds the research for PDQ Pro.</p></div>
-          <div className="card"><h3>What the order means</h3>
-            <div className="kv"><span><span className="tag ok">ENTRY</span></span><span className="ink2" style={{ fontSize: 14 }}>filters passed</span></div>
-            <div className="kv"><span><span className="tag warn">WAIT</span></span><span className="ink2" style={{ fontSize: 14 }}>confirm at :15</span></div>
-            <div className="kv"><span><span className="tag">SKIP</span></span><span className="ink2" style={{ fontSize: 14 }}>conditions not met</span></div></div>
+          <div className="card"><h3>Trade Decision</h3>
+            <div className="kv"><span><span className="tag ok" title={DECISION_TIP.ENTRY}>ENTRY</span></span><span className="ink2" style={{ fontSize: 14 }}>conditions passed</span></div>
+            <div className="kv"><span><span className="tag warn" title={DECISION_TIP.WAIT}>WAIT</span></span><span className="ink2" style={{ fontSize: 14 }}>confirmation at :15</span></div>
+            <div className="kv"><span><span className="tag" title={DECISION_TIP.SKIP}>SKIP</span></span><span className="ink2" style={{ fontSize: 14 }}>conditions not met</span></div>
+            <p className="note">Analytical information, not an executed order.</p></div>
+          <div className="card"><h3>Read the numbers right</h3>
+            <p className="note" style={{ marginTop: 6 }}>Confidence is the model&apos;s score for its direction, not the probability of a profitable trade. Thresholds come from each hour&apos;s signal.</p>
+            {preview && !active && <button className="btn btn-line btn-sm" style={{ width: "100%", marginTop: 12 }} onClick={() => setPreview(false)}>Back to the locked view</button>}</div>
         </div>
       </div>
     </div></section>
@@ -232,129 +290,267 @@ function Tele() {
   return <>{seg(-88, -31, "var(--s3)", "SKIP", -60)}{seg(-29, 29, "var(--warn-bg)", "WAIT", 0)}{seg(31, 88, "var(--up-bg)", "ENTRY", 60)}</>;
 }
 
-/* ---------------- trade it ---------------- */
-// Venue fee assumptions until the live Phoenix / Jupiter adapters land (shown as "sample").
-const FEES = { phoenix: { halfSpreadBps: 0.4, taker: 0.00035 }, jupiter: { fee: 0.0006, impact: 0.0001 } };
-function Trade() {
-  const { history, price } = useFeed();
-  const [n, setN] = useState("10000");
-  const N = Math.max(0, +n.replace(/\D/g, "") || 0), px = price?.reference?.price ?? 60000;
-  const c1 = 2 * N * (FEES.phoenix.halfSpreadBps / 1e4 + FEES.phoenix.taker), c2 = 2 * N * (FEES.jupiter.fee + FEES.jupiter.impact);
-  const ex = (history?.items ?? []).filter(isF).find(s => s.outcome.status === "CORRECT" || s.outcome.status === "INCORRECT");
-  const move = ex && ex.reference_price && ex.outcome.close_price ? (ex.outcome.close_price - ex.reference_price) / ex.reference_price : null;
-  const gross = move != null ? 10000 * move * (ex!.direction === "UP" ? 1 : -1) : null, cost = 2 * 10000 * (FEES.phoenix.halfSpreadBps / 1e4 + FEES.phoenix.taker);
+/* ---------------- early access ---------------- */
+function EarlyAccess() {
+  const { me, checkout } = useSession(); const active = !!me?.subscription?.active;
   return (
-    <section id="trade"><div className="wrap">
-      <h2 className="rv">How traders use the heading.</h2>
-      <p className="sub rv">PDQ never trades for you. This is how a subscriber can act on one watch, step by step.</p>
-      <div className="steps">
-        <div className="card rv"><span className="n">01 · :00</span><h3>Read the heading</h3><p>The needle and the mark, free for everyone, logged on Solana.</p></div>
-        <div className="card rv"><span className="n">02 · :00–:15</span><h3>Check the order</h3><p>ENTRY, WAIT or SKIP from the bridge. WAIT means confirm at :15.</p></div>
-        <div className="card rv"><span className="n">03 · entry</span><h3>Open on Solana</h3><p>Long for UP, short for DOWN, on Phoenix or Jupiter perps. Size to your own risk.</p></div>
-        <div className="card rv"><span className="n">04 · :59</span><h3>Close the watch</h3><p>Exit at the close or on your stop. The next heading is already being set.</p></div>
+    <section id="access" className="tight"><div className="wrap">
+      <div className="ea rv">
+        <div>
+          <div className="lbl">PDQ Early Access</div>
+          <h2 style={{ marginTop: 6 }}>Unlock full hourly AI intelligence for $10 in SOL — 30 days of access.</h2>
+          <ul className="ticks">
+            <li>Individual confidence of all seven models</li><li>WIDE &amp; NN ensemble analytics</li><li>Signal thresholds and market filters</li>
+            <li>ENTRY / WAIT / SKIP decisions</li><li>15-minute entry confirmation</li>
+          </ul>
+          <p className="ea-strong">Access today&apos;s technology. Help build tomorrow&apos;s.</p>
+          <p className="ink2">Every subscription supports our ongoing research into Bitcoin price, movement magnitude and range forecasting for perpetual futures markets.</p>
+        </div>
+        <div className="card ea-card">
+          <div className="price">$10</div><p className="ink2">paid in SOL at a live quote held for 10 minutes</p>
+          <button className="btn btn-acc" style={{ width: "100%", marginTop: 18 }} onClick={checkout}>{active ? `Active until ${fmt.date(me!.subscription!.expires_at!)} · add 30 days` : "Subscribe with SOL"}</button>
+          <button className="btn btn-line" style={{ width: "100%", marginTop: 8 }} onClick={openPreview}>Preview a sample forecast</button>
+          <p className="fine center">One-time payment · 30 days · No auto-renewal</p>
+          <p className="fine">Your wallet signs in, the server verifies the payment on Solana and grants access. We never ask for private keys. This is a purchase of current analytics, not an investment, share, promise of profit or guaranteed access to future PDQ Pro.</p>
+        </div>
       </div>
-      <div className="example">
-        <div className="card rv">{ex && move != null ? <>
-          <div className="vh">The last scored watch, {fmt.hm(ex.period_start)}–{fmt.hm(ex.period_end)} UTC <span className="tag">Worked example</span></div>
-          <div className="kv"><span>Heading</span><span className={ex.direction === "UP" ? "up" : "down"}>{ex.direction === "UP" ? "Up · long" : "Down · short"}</span></div>
-          <div className="kv"><span>$10,000 at the mark</span><span className="num">{fmt.usd(ex.reference_price!)}</span></div>
-          <div className="kv"><span>Close</span><span className="num">{fmt.usd(ex.outcome.close_price!)}</span></div>
-          <div className="kv"><span>Position result</span><span className={`num ${gross! >= 0 ? "up" : "down"}`}>{fmt.signed(move * 100 * (ex.direction === "UP" ? 1 : -1))}% · {fmt.signed(gross!)} $</span></div>
-          <div className="kv"><span>Entry and exit cost, sample Phoenix fees</span><span className="num">−{cost.toFixed(2)} $</span></div>
-          <div className="kv"><span>Result before funding</span><span className={`num ${gross! - cost >= 0 ? "up" : "down"}`}>{fmt.signed(gross! - cost)} $</span></div>
-          <p className="note">Computed from the log, not picked: this is simply the latest finished hour, right or wrong. Leverage multiplies both. Not a promise of results.</p>
-        </> : <p className="ink2">The worked example appears after the first scored watch.</p>}</div>
-        <div className="card calc rv"><div className="vh">Cost to set sail <span className="tag">Sample fees</span></div>
+    </div></section>
+  );
+}
+
+/* ---------------- verified performance ---------------- */
+const WINDOWS: [string, string][] = [["24", "24H"], ["72", "72H"], ["168", "7D"], ["720", "30D"], ["all", "All"]];
+function Performance() {
+  const { history } = useFeed();
+  const [win, setWin] = useState("72");
+  const [st, setSt] = useState<Stats | null>(null);
+  useEffect(() => { let alive = true; api<History>(`/api/v1/forecasts/history?limit=1&window=${win}`).then(h => alive && setSt(h.stats)).catch(() => alive && setSt(null)); return () => { alive = false; }; }, [win, history?.stats.published]);
+  const s = st;
+  const items = useMemo(() => history?.items ?? [], [history]);
+  const cum = useMemo(() => { let a = 0; return items.filter(isF).filter(x => x.outcome.status === "CORRECT" || x.outcome.status === "INCORRECT").reverse().map(x => ({ time: Date.parse(x.period_end) / 1000, value: (a += (x.outcome.status === "CORRECT" ? 1 : 0) - 0.5) })); }, [items]);
+  const M: [string, number | null | undefined, string, string][] = s ? [
+    ["Raw Direction Accuracy", s.direction_accuracy, `${s.correct} / ${s.resolved} scored`, "Correct directions / all scored forecasts."],
+    ["Verified Accuracy", s.verified_accuracy, `${s.verified_resolved} timely verified`, "Accuracy of forecasts confirmed on Solana on time."],
+    ["Filtered Signal Accuracy", s.filtered_accuracy, `${s.filtered_resolved} scored with entry allowed`, "Accuracy of forecasts that passed the entry rules."],
+    ["Signal Coverage", s.signal_coverage, `${s.entry_signals} / ${s.published} forecasts`, "Share of forecasts where entry was allowed."],
+    ["Balanced Accuracy", s.balanced_accuracy, "mean of UP and DOWN recall", "Average recall of the hours that actually closed up and down."],
+    ["Publication Coverage", s.publication_coverage, `${s.published} / ${s.expected_slots} hours`, "Forecasts received / expected hours."],
+    ["On-chain Coverage", s.onchain_coverage, `${s.verified_on_chain} / ${s.expected_slots} hours`, "Timely verified on Solana / expected hours."],
+  ] : [];
+  const bars: [string, number | null][] = s ? [["PDQ forecast", s.direction_accuracy], ["Coin toss", 0.5], ["Trend baseline", s.baseline.trend], ["Countertrend baseline", s.baseline.countertrend]] : [];
+  return (
+    <section id="performance"><div className="wrap">
+      <div className="shead"><div><h2 className="rv">Verified Performance</h2><p className="sub rv">Every number shows what it counts. Missed and late forecasts stay in the denominator.</p></div>
+        <div className="seg" role="tablist">{WINDOWS.map(([k, l]) => <button key={k} role="tab" aria-selected={win === k} onClick={() => setWin(k)}>{l}</button>)}</div></div>
+      {s?.mode === "demo" && <p className="demo-note">Devnet demo: the engine is not connected yet. Directions are random, closes are real Binance prices. These numbers describe the demo feed, not PDQ&apos;s models.</p>}
+      <div className="metrics">{M.map(([k, v, n, tip]) => <div key={k} className="card metric" title={tip}><div className="lbl">{k}</div><div className="mv num">{fmt.pct(v)}</div><div className="lbl num">{n}</div></div>)}
+        {s && <div className="card metric"><div className="lbl">Missed · Late</div><div className="mv num">{s.missed} · {s.late_on_chain}</div><div className="lbl">missed hours · late on-chain records</div></div>}</div>
+      <div className="perf2">
+        <div className="card rv"><div className="vh">Against simple baselines <span className="lbl">{s ? `n = ${s.baseline.hours} hours` : ""}</span></div>
+          {bars.map(([k, v]) => <div key={k} className="bar"><span>{k}</span><div><i style={{ width: `${v == null ? 0 : v * 100}%` }} className={k === "PDQ forecast" ? "me" : ""} /><b style={{ left: "50%" }} /></div><span className="num">{fmt.pct(v)}</span></div>)}
+          <p className="note">Trend repeats the previous hour&apos;s move; countertrend bets against it. The line marks 50%.</p></div>
+        <div className="rv">{cum.length > 1 ? <Lines className="cum" lines={[{ data: cum, color: "--series", zero: true, label: true }]} /> : <div className="cum" />}<p className="lbl" style={{ marginTop: 8 }}>Correct minus incorrect versus a coin toss, cumulative, last {items.length} hours</p></div>
+      </div>
+      <p className="lbl" style={{ marginTop: 14 }}>Accuracy is not profitability: trading P&amp;L also depends on entry price, spread, fees, slippage, funding and exit rules. A short window says little; read 7D and 30D together with coverage. Historical out-of-sample research results are published separately, with their model version, once documented.</p>
+    </div></section>
+  );
+}
+
+/* ---------------- public forecast history ---------------- */
+function HistorySection() {
+  const { history } = useFeed(); const items = useMemo(() => history?.items ?? [], [history]);
+  const book = useRef<HTMLDivElement>(null);
+  useEffect(() => { const el = book.current; if (!el) return; const io = new IntersectionObserver(es => { if (es[0].isIntersecting) { el.classList.add("go"); io.disconnect(); } }, { threshold: 0.1 }); io.observe(el); return () => io.disconnect(); }, []);
+  return (
+    <section id="history"><div className="wrap">
+      <h2 className="rv">Publicly Verified Forecast History</h2>
+      <p className="sub rv">Every prediction. Every result. Nothing hidden.</p>
+      <div className="hist3">
+        <div className="card rv"><span className="n">01 · :00</span><h3>Forecast published</h3><p>At the beginning of each hour, PDQ generates a Bitcoin direction forecast and publishes its basic prediction to the Solana blockchain.</p></div>
+        <div className="card rv"><span className="n">02 · on Solana</span><h3>Independently verifiable</h3><p>This creates an independently verifiable record of what our AI predicted and when it was published.</p></div>
+        <div className="card rv"><span className="n">03 · after the close</span><h3>Result shown</h3><p>Once the forecast period ends, we compare the prediction with the actual Bitcoin closing price. Correct, incorrect, late and missed forecasts remain visible.</p></div>
+      </div>
+      <div className="book" ref={book}><table><thead><tr><th>Period, UTC</th><th>Forecast</th><th className="r hide-m">Reference</th><th className="r">Close</th><th>Result</th><th className="hide-m">Solana Proof</th></tr></thead>
+        <tbody>{items.slice(0, 12).map((x, i) => isF(x) ? (
+          <tr key={x.forecast_id} style={{ "--d": i } as React.CSSProperties}><td className="num">{fmt.hm(x.period_start)}–{fmt.hm(x.period_end)}</td>
+            <td className={x.direction === "UP" ? "up" : "down"}>{x.direction ? <><Icon n={x.direction === "UP" ? "up" : "down"} s={14} /> {x.direction}</> : <span className="muted">none</span>}</td>
+            <td className="r num hide-m">{x.reference_price != null ? fmt.usd(x.reference_price) : "—"}</td><td className="r num">{x.outcome.close_price != null ? fmt.usd(x.outcome.close_price) : "—"}</td>
+            <td><Result s={Date.parse(x.period_end) > Date.now() ? "PENDING" : x.outcome.status} /></td>
+            <td className="hide-m"><ProofTag f={x} /></td></tr>
+        ) : (
+          <tr key={x.period_start} style={{ "--d": i } as React.CSSProperties}><td className="num">{fmt.hm(x.period_start)}–{fmt.hm(x.period_end)}</td><td className="muted">No forecast</td><td className="hide-m" /><td /><td className="muted">—</td><td className="hide-m"><ProofTag f={null} /></td></tr>
+        ))}</tbody></table></div>
+      <div className="rules rv">
+        <div><h3>What is recorded on Solana</h3><p>Forecast ID, asset and pair, period, direction and model version, with the transaction signature, network and the official publisher and registry addresses. Solana records the basic forecast, not a trade. Premium analytics are never published, not even as a hash.</p></div>
+        <div><h3>When it counts as proof</h3><p>A record is a timely proof only if it is confirmed within the first 60 seconds of the hour. A later record is marked Late. Devnet demo data is never presented as mainnet.</p></div>
+        <div><h3>Statuses</h3><p>Proof: <b>Verified</b>, <b>Pending</b>, <b>Late</b>, <b>Unverified</b>, <b>Missed</b>. Result: <b>Correct</b>, <b>Incorrect</b>, <b>Flat</b>, or <b>Pending</b> while the hour is open.</p></div>
+      </div>
+    </div></section>
+  );
+}
+
+/* ---------------- solana perpetual markets ---------------- */
+function PerpsSection() {
+  const { latest, price } = useFeed();
+  const [p, setP] = useState<Perps | null>(null), [err, setErr] = useState(false);
+  useEffect(() => { const load = () => api<Perps>("/api/v1/market/perps").then(d => { setP(d); setErr(false); }).catch(() => setErr(true)); load(); const t = setInterval(load, 30_000); return () => clearInterval(t); }, []);
+  const jup = p?.venues.find(v => v.venue === "jupiter") ?? null, phx = p?.venues.find(v => v.venue === "phoenix") ?? null;
+  const f = latest?.forecast, side = f && !latest?.stale && f.direction ? (f.direction === "UP" ? "long" : "short") : null;
+  const [n, setN] = useState("10000"), [slip, setSlip] = useState("5"), [side2, setSide2] = useState<"long" | "short">("long");
+  useEffect(() => { if (side) setSide2(side); }, [side]);
+  const N = Math.max(0, +n.replace(/[^\d.]/g, "") || 0), slipBps = Math.max(0, +slip.replace(/[^\d.]/g, "") || 0);
+  const px = jup?.price ?? price?.reference?.price ?? null;
+  const fee = jup?.open_fee_pct != null ? jup.open_fee_pct / 100 : null;
+  const borrow = jup ? (side2 === "long" ? jup.borrow_long_pct_hour : jup.borrow_short_pct_hour) : null;
+  const costs = fee != null ? { open: N * fee, close: N * fee, borrow: borrow != null ? N * borrow / 100 : 0, slip: 2 * N * slipBps / 1e4 } : null;
+  const total = costs ? costs.open + costs.close + costs.borrow + costs.slip : null;
+  const usable = jup && (jup.status === "live" || jup.status === "stale");
+  return (
+    <section id="perps"><div className="wrap">
+      <h2 className="rv">AI Intelligence for Solana Perpetual Markets</h2>
+      <p className="sub rv">Connect hourly Bitcoin forecasts with real market conditions on Solana-native perpetual futures markets. Review market prices and estimated execution costs before considering a position.</p>
+      {side && <div className="ctx rv">This hour&apos;s forecast is <b className={side === "long" ? "up" : "down"}>{f!.direction}</b>: the matching side is <b>{side}</b>. PDQ does not open positions; the decision and the trade are yours.</div>}
+      <div className="venues">
+        <div className="vcol"><VenueCard v={jup} err={err} /><VenueCard v={phx} err={err} /></div>
+        <div className="card calc rv"><div className="vh">Cost to open a position <span className={`tag ${usable ? "" : "warn"}`}>{usable ? "Jupiter fees · estimate" : "Live fees unavailable"}</span></div>
+          <div className="seg sm" role="tablist">{(["long", "short"] as const).map(x => <button key={x} role="tab" aria-selected={side2 === x} onClick={() => setSide2(x)}>{x}</button>)}</div>
           <label className="lbl" htmlFor="nt">Position size, USD</label><div className="in"><input id="nt" inputMode="numeric" value={n} onChange={e => setN(e.target.value)} /><span className="lbl">USD</span></div>
           <div className="chips">{["1000", "10000", "50000", "100000"].map(v => <button key={v} onClick={() => setN(v)}>{+v / 1000}k</button>)}</div>
-          <div className="kv"><span>Phoenix, spread + taker, in and out</span><span className="num">${c1.toFixed(2)}</span></div>
-          <div className="kv"><span>Jupiter, fees + impact, in and out</span><span className="num">${c2.toFixed(2)}</span></div>
-          <div className="kv"><span>Move needed to break even</span><span className="num">{N ? `+$${(Math.min(c1, c2) / N * px).toFixed(0)} on BTC` : "—"}</span></div>
-          <p className="note">Fees here are assumptions. Live spreads and fees from Phoenix and Jupiter replace them when the venue adapters are connected.</p></div>
+          <label className="lbl" htmlFor="sl">Your slippage estimate per side, bps</label><div className="in"><input id="sl" inputMode="decimal" value={slip} onChange={e => setSlip(e.target.value)} /><span className="lbl">bps</span></div>
+          {costs && usable ? <>
+            <div className="kv"><span>Open fee · {jup!.open_fee_pct}%</span><span className="num">${costs.open.toFixed(2)}</span></div>
+            <div className="kv"><span>Close fee · estimated equal to open</span><span className="num">${costs.close.toFixed(2)}</span></div>
+            <div className="kv"><span>Borrow, 1 hour · {borrow != null ? `${borrow}%/h` : "n/a"}</span><span className="num">${costs.borrow.toFixed(2)}</span></div>
+            <div className="kv"><span>Slippage, in and out · your estimate</span><span className="num">${costs.slip.toFixed(2)}</span></div>
+            <div className="kv"><span><b>Move needed to cover costs</b></span><span className="num"><b>{N && px ? `$${fmt.usd0(total! / N * px)} · ${(total! / N * 100).toFixed(3)}%` : "—"}</b></span></div>
+            <p className="note">Price impact is not included: it depends on size and pool state, up to {jup!.max_price_impact_fee_pct ?? "—"}% on Jupiter. Estimates, not quotes.</p>
+          </> : <p className="note">Live fee data is unavailable right now, so no cost is shown. We do not substitute made-up numbers.</p>}
+        </div>
       </div>
+      <p className="lbl" style={{ marginTop: 14 }}>Perpetual futures and spot are different markets. The forecast is scored on Binance spot BTCUSDT; Orca cbBTC/USDC appears only as a spot comparison on the chart. Phoenix is connected once its BTC perpetual market data is available through our adapter.</p>
     </div></section>
   );
 }
-
-/* ---------------- log ---------------- */
-function Log() {
-  const { history } = useFeed(); const s = history?.stats; const items = useMemo(() => history?.items ?? [], [history]);
-  const book = useRef<HTMLDivElement>(null); const [hit, setHit] = useState(0);
-  const acc = s?.direction_accuracy != null ? s.direction_accuracy * 100 : null;
-  useEffect(() => {
-    const el = book.current; if (!el || acc == null) return;
-    const io = new IntersectionObserver(es => { if (!es[0].isIntersecting) return; io.disconnect(); el.classList.add("go"); const t0 = performance.now();
-      const st = (k: number) => { const x = Math.min(1, (k - t0) / 1200); setHit(acc * (1 - (1 - x) ** 3)); if (x < 1) requestAnimationFrame(st); }; requestAnimationFrame(st); }, { threshold: 0.2 });
-    io.observe(el); return () => io.disconnect();
-  }, [acc]);
-  const cum = useMemo(() => { let a = 0; return items.filter(isF).filter(x => x.outcome.status === "CORRECT" || x.outcome.status === "INCORRECT").reverse().map(x => ({ time: Date.parse(x.period_end) / 1000, value: (a += (x.outcome.status === "CORRECT" ? 1 : 0) - 0.5) })); }, [items]);
+function VenueCard({ v, err }: { v: Venue | null; err: boolean }) {
+  const name = v?.venue === "phoenix" ? "Phoenix" : "Jupiter Perps";
+  if (!v) return <div className="card venue rv"><div className="vh">{err ? "Market data unavailable" : "Loading…"}</div></div>;
+  const st = { live: ["Live", "ok"], stale: ["Stale", "warn"], unavailable: ["Unavailable", "bad"], not_connected: ["Not connected", ""] }[v.status];
   return (
-    <section id="log"><div className="wrap">
-      <div className="shead"><div><h2 className="rv">The log. Nothing torn out.</h2><p className="sub rv">Entered on Solana before each watch ends, scored after. Missed hours stay visible.</p></div>
-        {s && <div className="tally rv">{s.published} logged · {s.correct} on course · {s.incorrect} off · {s.missed} missed</div>}</div>
-      <div className="ver">
-        <div className="rv"><div className="hit">{acc != null ? hit.toFixed(1) : "—"}<small>%</small></div><p className="muted" style={{ marginTop: 10 }}>on course, last {s?.window_hours ?? 72} hours · n = {s?.resolved ?? 0}</p></div>
-        <div className="rv">{cum.length > 1 ? <Lines className="cum" lines={[{ data: cum, color: "--series", zero: true, label: true }]} /> : <div className="cum" />}<p className="lbl" style={{ marginTop: 8 }}>On-course watches above a coin toss, cumulative</p></div>
-      </div>
-      <div className="book" ref={book}><table><thead><tr><th>Watch, UTC</th><th>Heading</th><th className="r hide-m">Mark</th><th className="r">Close</th><th>Result</th><th className="hide-m">On Solana</th></tr></thead>
-        <tbody>{items.slice(0, 10).map((x, i) => isF(x) ? (
-          <tr key={x.forecast_id} style={{ "--d": i } as React.CSSProperties}><td className="num">{fmt.hm(x.period_start)}–{fmt.hm(x.period_end)}</td>
-            <td className={x.direction === "UP" ? "up" : "down"}><Icon n={x.direction === "UP" ? "up" : "down"} s={14} /> {x.direction === "UP" ? "Up" : "Down"}</td>
-            <td className="r num hide-m">{x.reference_price != null ? fmt.usd(x.reference_price) : "—"}</td><td className="r num">{x.outcome.close_price != null ? fmt.usd(x.outcome.close_price) : "—"}</td>
-            <td>{x.outcome.status === "CORRECT" ? <span className="res up"><Icon n="check" s={14} />On course</span> : x.outcome.status === "INCORRECT" ? <span className="res down"><Icon n="x" s={14} />Off course</span> : <span className="muted">{x.outcome.status === "FLAT" ? "Flat" : "Pending"}</span>}</td>
-            <td className="hide-m ink-line">{x.proof?.status === "ON_CHAIN_VERIFIED" && x.proof.signature ? <a href={`https://explorer.solana.com/tx/${x.proof.signature}?cluster=${x.proof.network}`} target="_blank" rel="noopener">{x.proof.signature.slice(0, 8)}…</a> : x.source === "mock" ? "demo, not on-chain" : "awaiting record"}</td></tr>
-        ) : (
-          <tr key={x.period_start} style={{ "--d": i } as React.CSSProperties}><td className="num">{fmt.hm(x.period_start)}–{fmt.hm(x.period_end)}</td><td className="muted">No heading</td><td className="hide-m" /><td /><td className="muted">Missed</td><td className="hide-m ink-line">—</td></tr>
-        ))}</tbody></table></div>
-      <p className="lbl" style={{ marginTop: 10 }}>{s?.mode === "demo" ? "Demo feed: the engine is not connected yet. Headings are random, closes are real Binance prices. " : ""}Direction accuracy is not trading profitability; a few hundred hours are needed before it means much.</p>
-    </div></section>
+    <div className="card venue rv">
+      <div className="vh">{name} · {v.market} <span className={`tag ${st[1]}`}>{st[0]}</span></div>
+      {v.status === "live" || v.status === "stale" ? <>
+        <div className="vprice num">{v.price != null ? fmt.usd(v.price) : "—"}{v.change_24h_pct != null && <span className={v.change_24h_pct >= 0 ? "up" : "down"}> {fmt.signed(v.change_24h_pct)}% 24h</span>}</div>
+        <div className="kv"><span>Open fee</span><span className="num">{v.open_fee_pct != null ? `${v.open_fee_pct}%` : "—"}</span></div>
+        <div className="kv"><span>Borrow rate long · short</span><span className="num">{v.borrow_long_pct_hour ?? "—"} · {v.borrow_short_pct_hour ?? "—"} %/h</span></div>
+        <div className="kv"><span>Available liquidity long · short</span><span className="num">${v.long_liquidity_usd != null ? fmt.compact(v.long_liquidity_usd) : "—"} · ${v.short_liquidity_usd != null ? fmt.compact(v.short_liquidity_usd) : "—"}</span></div>
+        <div className="kv"><span>Utilization long · short</span><span className="num">{v.long_utilization_pct ?? "—"}% · {v.short_utilization_pct ?? "—"}%</span></div>
+        <div className="kv"><span>Volume, 24h</span><span className="num">${v.volume_24h_usd != null ? fmt.compact(v.volume_24h_usd) : "—"}</span></div>
+        <p className="note">Source: perps-api.jup.ag · updated {v.updated_at ? `${fmt.hms(v.updated_at)} UTC` : "—"}{v.url && <> · <a href={v.url} target="_blank" rel="noopener" style={{ textDecoration: "underline" }}>open the market <Icon n="ext" s={12} /></a></>}</p>
+      </> : v.status === "not_connected" ? <p className="ink2" style={{ fontSize: 15 }}>No live data yet. The adapter for Phoenix BTC-PERP is in development; nothing is shown until it returns real quotes.</p>
+        : <p className="ink2" style={{ fontSize: 15 }}>The venue did not answer. No prices or fees are shown until it does.</p>}
+    </div>
   );
 }
 
-/* ---------------- community ---------------- */
-function Community() {
-  const { toast } = useSession(); const code = useRef<HTMLPreElement>(null);
+/* ---------------- why solana ---------------- */
+function WhySolana() {
+  const pts: [string, string, string][] = [
+    ["shield", "Transparent Forecasts", "The basic hourly forecast and its publication time are recorded publicly, so anyone can check them."],
+    ["bolt", "Fast & Efficient", "Fees low enough to record every hour, and confirmations fast enough to prove a forecast within its first minute."],
+    ["layers", "Perpetual Markets", "Solana-native perpetual futures sit next to every forecast, with live market conditions and costs."],
+    ["feed", "Open Infrastructure", "Our long-term goal is a forecasting layer other Solana applications can build on."],
+  ];
   return (
     <section id="solana"><div className="wrap">
-      <h2 className="rv">What PDQ gives the Solana community.</h2>
-      <p className="sub rv">The heading is a public good: free to read, impossible to edit, easy to build on.</p>
-      <div className="comm">
-        <div className="pts rv">
-          <div><span className="ico"><Icon n="feed" s={18} /></span><span><h3>An open forecast feed</h3><p>Every hourly heading is free at <code>/api/v1/forecasts/latest</code>. Bots, dashboards and AI agents read it directly.</p></span></div>
-          <div><span className="ico"><Icon n="shield" s={18} /></span><span><h3>A registry anyone can verify</h3><p>One account per hour, derived from the hour itself. No server to trust.</p></span></div>
-          <div><span className="ico"><Icon n="layers" s={18} /></span><span><h3>Flow for Solana perps</h3><p>Each heading links to Phoenix and Jupiter with execution costs.</p></span></div>
-          <div><span className="ico"><Icon n="bolt" s={18} /></span><span><h3>Cheap enough to run forever</h3><p>A record every hour costs a fraction of a cent in fees.</p></span></div>
+      <div className="why2">
+        <div><h2 className="rv">Open and Verifiable AI Forecasts</h2>
+          <p className="sub rv">PDQ&apos;s basic Bitcoin direction forecasts are publicly recorded on Solana. This creates a transparent forecasting history that anyone can independently verify through the blockchain.</p>
+          <p className="sub rv">Our long-term vision is to make this public forecasting infrastructure available for integration with other applications and trading protocols across the Solana ecosystem.</p></div>
+        <div className="card rv"><div className="vh">Why Solana? <span className="lbl">More than a payment network</span></div>
+          <div className="pts">{pts.map(([i, h, p]) => <div key={h}><span className="ico"><Icon n={i} s={18} /></span><span><h3>{h}</h3><p>{p}</p></span></div>)}</div>
+          <p className="ea-strong" style={{ fontSize: 16, marginTop: 16 }}>Solana is the verification, distribution and market integration layer of PDQ&apos;s AI forecasting technology.</p></div>
+      </div>
+    </div></section>
+  );
+}
+
+/* ---------------- research ---------------- */
+function Research() {
+  return (
+    <section id="research"><div className="wrap">
+      <h2 className="rv">Built on Research. Not Hype.</h2>
+      <div className="res2">
+        <div className="prose rv">
+          <p>PDQ is an independent AI research project focused on short-term Bitcoin market forecasting.</p>
+          <p>Our existing forecasting engine combines seven predictive models, two ensembles, market regime analysis, signal confidence thresholds and adaptive entry confirmation filters.</p>
+          <p>We train and evaluate our models using historical spot and perpetual futures market data, with chronological out-of-sample testing designed to measure performance on unseen market periods.</p>
+          <p>Our research is now expanding from directional forecasting toward expected closing prices, movement magnitude and potential price ranges.</p>
+          <p>The forecasting engine runs on our private infrastructure. Only its prediction outputs are distributed to the platform.</p>
+          <p>PDQ is currently at an early stage of development. Every subscription helps us invest in further research, computational resources, market data and model validation.</p>
         </div>
-        <div className="rv">
-          <div className="code"><div className="bar"><span>Read the heading from any app</span><button className="btn btn-line btn-sm" style={{ height: 30 }} onClick={async () => { try { await navigator.clipboard.writeText(code.current?.innerText ?? ""); toast("Copied"); } catch { toast("Copy is blocked here"); } }}>Copy</button></div>
-<pre ref={code}><span className="c">{"// 1. Plain HTTP, no key"}</span>{"\n"}<span className="k">const</span>{" f = "}<span className="k">await</span>{" (await fetch("}<span className="s">&quot;https://pdq.app/api/v1/forecasts/latest&quot;</span>{")).json();\n// → { forecast: { direction: \"UP\", reference_price, period_start, proof } }\n\n"}<span className="c">{"// 2. Straight from Solana, once the registry program is live"}</span>{"\n"}<span className="k">const</span>{" [pda] = PublicKey.findProgramAddressSync(\n  [Buffer.from("}<span className="s">&quot;forecast&quot;</span>{"), Buffer.from("}<span className="s">&quot;BTC-H1&quot;</span>{"), u64(hourStart)], REGISTRY);\n"}<span className="k">const</span>{" acc = "}<span className="k">await</span>{" connection.getAccountInfo(pda);"}</pre></div>
-          <div className="ports">
-            <div className="card"><div className="vh">Phoenix · BTC-PERP <span className="tag">Adapter next</span></div><div className="kv"><span>Mark, spread</span><span className="muted">live data soon</span></div></div>
-            <div className="card"><div className="vh">Jupiter Perps · BTC <span className="tag">Adapter next</span></div><div className="kv"><span>Oracle, impact</span><span className="muted">live data soon</span></div></div>
-          </div>
+        <div className="facts rv">
+          <div className="card"><div className="fv num">7</div><div className="lbl">predictive models</div></div>
+          <div className="card"><div className="fv num">2</div><div className="lbl">model ensembles</div></div>
+          <div className="card"><div className="fv num">24/7</div><div className="lbl">designed for continuous forecasting</div></div>
+          <div className="card"><div className="fv num">H1</div><div className="lbl">primary forecast horizon</div></div>
         </div>
       </div>
     </div></section>
   );
 }
 
-/* ---------------- next ---------------- */
-function Next() {
-  const { history, latest } = useFeed(); const { checkout } = useSession();
+/* ---------------- future PDQ Pro ---------------- */
+function Pro() {
+  const { history, latest } = useFeed();
   const pts = (history?.items ?? []).filter(isF).filter(x => x.outcome.close_price).slice(0, 10).reverse().map(x => ({ time: Date.parse(x.period_end) / 1000, value: x.outcome.close_price! }));
   const L = pts.at(-1)?.value, base = latest?.forecast ? Date.parse(latest.forecast.period_start) / 1000 : null;
   const cone = L && base ? [0, 1, 2, 3].map(i => ({ t: base + i * 1200, e: L + i * 55, u: L + i * 55 + i * i * 90, d: L + i * 55 - i * i * 90 })) : [];
+  const feats: [string, string][] = [["Expected Close", "Forecast the next closing price."], ["Movement Magnitude", "Estimate the size of the upcoming move."], ["Potential Range", "Estimate upper and lower price boundaries."], ["Risk & Reward", "Support more informed trading decisions."]];
   return (
-    <section id="next"><div className="wrap">
-      <h2 className="rv">Next: dead reckoning.</h2>
+    <section id="pro"><div className="wrap">
+      <div className="shead"><div><h2 className="rv">Beyond Direction. The Future of PDQ.</h2>
+        <p className="sub rv">We are developing a comprehensive AI forecasting engine designed to predict not only the direction of Bitcoin, but also its expected price, movement magnitude and potential trading range.</p></div></div>
       <div className="dr">
-        <div className="rv"><p className="sub" style={{ margin: "0 0 24px" }}>Position is direction plus speed plus time. PDQ Pro adds the rest: the expected close and its cone.</p>
-          <div className="formula"><span className="have">Direction</span><b>+</b><span>Speed</span><b>+</b><span>Time</span><b>=</b><span className="goal">Position</span></div>
-          <div className="road"><div><span>Live</span><span>Heading every hour</span></div><div className="on"><span>Now</span><span>Log on Solana, wallet access</span></div><div><span>Research</span><span>Expected close</span></div><div><span>Planned</span><span>Range · PDQ Pro, separate tier</span></div></div></div>
-        <div className="rv">{cone.length ? <Lines className="cone" hideScale lines={[{ data: pts, color: "--series" }, { data: cone.map(c => ({ time: c.t, value: c.e })), color: "--acc-data", dashed: true }, { data: cone.map(c => ({ time: c.t, value: c.u })), color: "--brass", width: 1 }, { data: cone.map(c => ({ time: c.t, value: c.d })), color: "--brass", width: 1 }]} /> : <div className="cone" />}
-          <p className="lbl" style={{ marginTop: 8 }}>Illustration, not a live prediction</p></div>
+        <div className="rv">
+          <div className="feats">{feats.map(([h, p]) => <div key={h} className="card"><h3>{h}</h3><p className="ink2" style={{ fontSize: 15 }}>{p}</p></div>)}</div>
+          <p className="ink2" style={{ marginTop: 16, fontSize: 15 }}>Direction alone is not enough for a strategy: the size of the move, a possible move the other way, and the likely boundaries and their uncertainty all matter. That is what PDQ Pro is being built to estimate.</p>
+        </div>
+        <div className="rv">
+          <div className="card pro-card"><div className="vh">PDQ Pro <span className="tag warn">IN DEVELOPMENT</span></div>
+            <p className="ink2" style={{ fontSize: 15 }}>A future professional subscription designed specifically for perpetual futures traders, with advanced AI price and range forecasting. Separate premium tier. Features and pricing will be announced after research and validation.</p></div>
+          {cone.length ? <Lines className="cone" hideScale lines={[{ data: pts, color: "--series" }, { data: cone.map(c => ({ time: c.t, value: c.e })), color: "--acc-data", dashed: true }, { data: cone.map(c => ({ time: c.t, value: c.u })), color: "--brass", width: 1 }, { data: cone.map(c => ({ time: c.t, value: c.d })), color: "--brass", width: 1 }]} /> : <div className="cone" />}
+          <p className="lbl" style={{ marginTop: 8 }}>Concept illustration of expected close and range. Not a live forecast.</p>
+        </div>
       </div>
-      <div className="join rv"><div><h3>Fund the next instrument.</h3><p>Early Access pays for research. A subscription, not an investment.</p></div><button className="btn btn-acc" onClick={checkout}>Join · $10 / 30 days</button></div>
+    </div></section>
+  );
+}
+
+/* ---------------- roadmap ---------------- */
+function Roadmap() {
+  const steps: [string, string, string, string][] = [
+    ["01", "DEVELOPED", "AI Direction Engine", "Seven models, two ensembles, market filters and M15 confirmation."],
+    ["02", "INTEGRATION", "Solana Early Access", "Wallet sign-in and subscriptions are live on devnet; Jupiter Perps market data is connected; the on-chain forecast proof is being integrated."],
+    ["03", "ACTIVE RESEARCH", "Bitcoin Price Forecasting", "Expected closing price and movement magnitude."],
+    ["04", "PLANNED", "Range & Risk Intelligence", "Upper and lower boundaries, and their uncertainty."],
+    ["05", "PLANNED", "PDQ Pro Launch", "A professional tier for perpetual futures traders."],
+    ["06", "LONG-TERM VISION", "AI Forecasting Infrastructure", "Integrations, new horizons and applications."],
+  ];
+  return (
+    <section id="roadmap"><div className="wrap">
+      <h2 className="rv">Roadmap</h2>
+      <div className="road2">{steps.map(([n, s, h, p], i) => <div key={n} className={`card rv ${i < 2 ? "now" : ""}`}><div className="rn"><span className="num">{n}</span><span className={`tag ${i === 0 ? "ok" : i < 3 ? "warn" : ""}`}>{s}</span></div><h3>{h}</h3><p className="ink2" style={{ fontSize: 15 }}>{p}</p></div>)}</div>
+    </div></section>
+  );
+}
+
+/* ---------------- support our mission ---------------- */
+function Support() {
+  const { checkout } = useSession();
+  return (
+    <section id="support" className="tight"><div className="wrap">
+      <div className="join rv"><div><h3>Support Our Mission</h3><p>Access today&apos;s technology. Help build tomorrow&apos;s. Early Access is $10 in SOL for 30 days: a subscription to current analytics, not an investment.</p></div>
+        <div className="join-b"><button className="btn btn-acc" onClick={checkout}>Subscribe with SOL</button><button className="btn btn-line" onClick={openPreview}>Preview a sample forecast</button></div></div>
     </div></section>
   );
 }
