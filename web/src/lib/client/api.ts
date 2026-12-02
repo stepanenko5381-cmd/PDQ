@@ -36,7 +36,7 @@ export interface Venue {
 }
 export interface Perps { time: string; venues: Venue[] }
 export interface Price { time: string; reference: { source: string; symbol: string; price: number } | null; solana: { pool: string; price: number; at: string } | null }
-export interface Series { reference: { symbol: string; points: [number, number][] }; solana: { pool: string; points: [number, number][] } }
+export interface Series { reference: { symbol: string; points: [number, number][] }; solana: { pool: string; points: [number, number][]; outliers_hidden?: number; outlier_threshold_pct?: number } }
 export interface Me { wallet: string | null; network: string; subscription: { active: boolean; expires_at: string | null } | null }
 export interface Premium {
   forecast: PublicForecast & {

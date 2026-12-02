@@ -17,10 +17,14 @@ const openPreview = () => { window.dispatchEvent(new Event(PREVIEW)); document.g
 /* reveal-on-view, one observer for the page */
 function useReveal() {
   useEffect(() => {
-    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.12 });
-    document.querySelectorAll(".rv:not(.in)").forEach(x => io.observe(x));
-    return () => io.disconnect();
-  });
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.05 });
+    const scan = () => document.querySelectorAll(".rv:not(.in)").forEach(x => io.observe(x));
+    scan();
+    // Sections that load their data later (CoinGecko, Solana liquidity, baselines) add .rv nodes after mount: watch for them too.
+    const mo = new MutationObserver(scan);
+    mo.observe(document.body, { childList: true, subtree: true });
+    return () => { io.disconnect(); mo.disconnect(); };
+  }, []);
 }
 
 export default function Home() {
@@ -67,7 +71,8 @@ function Compass({ dir, start, now }: { dir: "UP" | "DOWN" | null; start: number
     raf = requestAnimationFrame(swing); return () => cancelAnimationFrame(raf);
   }, [dir, start]);
   const ticks = useMemo(() => Array.from({ length: 72 }, (_, i) => { const a = i * 5, big = a % 30 === 0, r1 = 232 - (big ? 22 : 10), rad = (a - 90) * Math.PI / 180;
-    return <line key={a} x1={C + r1 * Math.cos(rad)} y1={C + r1 * Math.sin(rad)} x2={C + 226 * Math.cos(rad)} y2={C + 226 * Math.sin(rad)} stroke={big ? "var(--ink2)" : "var(--muted)"} strokeWidth={big ? 1.5 : 1} opacity={big ? 1 : 0.5} />; }), []);
+    const q = (v: number) => +v.toFixed(2); // rounded so server and browser trig agree (no hydration mismatch)
+    return <line key={a} x1={q(C + r1 * Math.cos(rad))} y1={q(C + r1 * Math.sin(rad))} x2={q(C + 226 * Math.cos(rad))} y2={q(C + 226 * Math.sin(rad))} stroke={big ? "var(--ink2)" : "var(--muted)"} strokeWidth={big ? 1.5 : 1} opacity={big ? 1 : 0.5} />; }), []);
   const k = start ? Math.min(0.9999, Math.max(0, (now - start) / H)) : 0, r = 238, a = k * 2 * Math.PI;
   const prog = `M ${C} ${C - r} A ${r} ${r} 0 ${k > 0.5 ? 1 : 0} 1 ${(C + r * Math.sin(a)).toFixed(1)} ${(C - r * Math.cos(a)).toFixed(1)}`;
   const col = dir === "DOWN" ? "var(--down)" : "var(--up)";
@@ -82,7 +87,7 @@ function Compass({ dir, start, now }: { dir: "UP" | "DOWN" | null; start: number
       <text x={C} y={438} textAnchor="middle" fontSize={24} fontWeight={500} fill="var(--down)">DOWN</text>
       <text x={40} y={C + 5} textAnchor="middle" fontFamily="var(--mono)" fontSize={11} fill="var(--muted)">:45</text>
       <text x={440} y={C + 5} textAnchor="middle" fontFamily="var(--mono)" fontSize={11} fill="var(--muted)">:15</text>
-      {start && <path d={prog} fill="none" stroke="var(--acc)" strokeWidth={3} strokeLinecap="round" />}
+      {start && <path suppressHydrationWarning d={prog} fill="none" stroke="var(--acc)" strokeWidth={3} strokeLinecap="round" />}
       {dir && <g ref={needle} id="needle"><path d={`M${C} 84 L${C + 16} ${C} L${C} ${C + 18} L${C - 16} ${C} Z`} fill={col} /><path d={`M${C} 396 L${C + 16} ${C} L${C} ${C - 18} L${C - 16} ${C} Z`} fill="var(--s3)" /></g>}
       <circle cx={C} cy={C} r={10} fill="var(--bg)" stroke="var(--brass)" strokeWidth={2} />
     </svg>
@@ -134,7 +139,7 @@ function Hero() {
             <div><div className="lbl">Reference price</div><div className="v num">{live && f!.reference_price != null ? fmt.usd(f!.reference_price) : "—"}</div></div>
             <div><div className="lbl">Now · {price?.reference?.symbol ?? "BTCUSDT"}</div><div className="v num">{px != null ? fmt.usd(px) : "—"}</div></div>
             <div><div className="lbl">vs reference</div><div className={`v num ${d == null ? "" : d >= 0 ? "up" : "down"}`}>{d != null ? fmt.signed(d) : "—"}</div></div>
-            <div><div className="lbl">Time left</div><div className="v num">{fmt.mmss(curStart + H - now)}</div></div>
+            <div><div className="lbl">Time left</div><div className="v num" suppressHydrationWarning>{fmt.mmss(curStart + H - now)}</div></div>
           </div>
           <div className="proofrow"><span className="lbl">Solana Proof</span>{live ? <ProofTag f={f!} /> : <span className="tag">No forecast to prove yet</span>}</div>
           <div className="cta"><button className="btn btn-acc" onClick={checkout}>Unlock Advanced Intelligence · $10</button><button className="btn btn-line" onClick={openPreview}>Preview a sample forecast</button></div>
@@ -171,12 +176,14 @@ function Strip() {
 function Chart() {
   const { latest } = useFeed(); const f = latest?.forecast;
   const [series, setSeries] = useState<Series | null>(null);
-  useEffect(() => { const load = () => api<Series>("/api/v1/market/series?minutes=90").then(setSeries).catch(() => {}); load(); const t = setInterval(load, 30_000); return () => clearInterval(t); }, []);
+  const [live, setLive] = useState<number | null>(null);
+  useEffect(() => { const load = () => api<Series>("/api/v1/market/series?minutes=90").then(setSeries).catch(() => {}); load(); const t = setInterval(load, 20_000); return () => clearInterval(t); }, []);
+  useEffect(() => { const tick = () => api<{ reference: { price: number } | null }>("/api/v1/market/price").then(p => setLive(p.reference?.price ?? null)).catch(() => {}); tick(); const t = setInterval(tick, 3_000); return () => clearInterval(t); }, []);
   return (
     <section id="chart" className="tight"><div className="wrap">
       <div className="shead"><div><h2 className="rv">This hour, live.</h2><p className="sub rv">The scoring market against the reference price. The forecast is judged on the hourly close.</p></div></div>
-      <TrackChart className="track rv" reference={series?.reference.points ?? []} solana={series?.solana.points ?? []} mark={f?.reference_price ?? null} start={f ? Date.parse(f.period_start) : null} />
-      <div className="key"><span><i style={{ background: "var(--series)" }} />{series?.reference.symbol ?? "BTCUSDT"} · Binance spot, the scoring market</span><span><i style={{ background: "var(--muted)" }} />BTC spot on Solana · {series?.solana.pool ?? "Orca cbBTC/USDC"}, for comparison</span><span><i style={{ background: "var(--target)" }} />Reference price</span><span><i style={{ background: "var(--acc-data)" }} />Forecast published</span></div>
+      <TrackChart className="track rv" reference={series?.reference.points ?? []} solana={series?.solana.points ?? []} mark={f?.reference_price ?? null} start={f ? Date.parse(f.period_start) : null} live={live} />
+      <div className="key"><span><i style={{ background: "var(--series)" }} />{series?.reference.symbol ?? "BTCUSDT"} · Binance spot, the scoring market</span><span><i style={{ background: "var(--muted)" }} />BTC spot on Solana · {series?.solana.pool ?? "Orca cbBTC/USDC"}, CoinGecko onchain, for comparison{series?.solana.outliers_hidden ? ` (${series.solana.outliers_hidden} single prints over 0.5% from Binance not drawn)` : ""}</span><span><i style={{ background: "var(--target)" }} />Reference price</span><span><i style={{ background: "var(--acc-data)" }} />Forecast published</span></div>
     </div></section>
   );
 }
@@ -240,7 +247,14 @@ function Analytics() {
   // The preview is the documented sample event, clearly labelled as an example. Live premium data is only served to subscribers.
   const example = useMemo(() => { const s = sample as unknown as { prediction: PF["prediction"]; ensembles: PF["ensembles"]; models: PF["models"]; market_analysis: PF["market_analysis"]; trade_decision: PF["trade_decision"]; m15_confirmation: PF["m15_confirmation"] };
     return { direction: "UP", prediction: s.prediction, ensembles: s.ensembles, models: s.models, market_analysis: s.market_analysis, trade_decision: s.trade_decision, m15_confirmation: s.m15_confirmation } as unknown as PF; }, []);
-  const view = active ? prem : preview ? example : null;
+  // Preview: the current hour from the demo simulator when it is running; the documented sample event otherwise.
+  const [demoPrev, setDemoPrev] = useState<PF | null>(null);
+  useEffect(() => {
+    if (!preview || active) return;
+    const load = () => api<Premium>("/api/v1/premium/preview").then(r => setDemoPrev(r.forecast)).catch(() => setDemoPrev(null));
+    load(); const t = setInterval(load, 60_000); return () => clearInterval(t);
+  }, [preview, active, latest?.forecast?.forecast_id]);
+  const view = active ? prem : preview ? (demoPrev ?? example) : null;
   const on = !!view;
   const wide = view?.ensembles?.wide, nn = view?.ensembles?.nn, td = view?.trade_decision;
   const teleAng = !on ? -60 : td?.action === "ENTRY" ? 60 : td?.action === "WAIT" ? 0 : -60;
@@ -251,7 +265,7 @@ function Analytics() {
       <div className="shead"><div><h2 className="rv">Advanced AI Intelligence</h2>
         <p className="sub rv">Go beyond the basic UP or DOWN forecast. Explore the individual predictions of seven AI models, ensemble confidence, signal thresholds, market conditions and entry confirmation filters.</p>
         <p className="sub rv" style={{ marginTop: 6 }}>Understand not only what our system predicts, but also how reliable the current signal is and whether the strategy&apos;s entry conditions are met.</p></div>
-        <div className="shead-r">{preview && !active && <span className="tag warn">Sample forecast, not live</span>}<HowToUse /></div></div>
+        <div className="shead-r">{preview && !active && <span className="tag warn">{demoPrev ? "Demo simulator, this hour" : "Sample forecast, not live"}</span>}<HowToUse /></div></div>
       <div className="bridge">
         <div className={`console rv ${on ? "live-on" : ""}`}>
           <div className="c-top">
@@ -343,7 +357,7 @@ function Performance() {
     <section id="performance"><div className="wrap">
       <div className="shead"><div><h2 className="rv">Verified Performance</h2><p className="sub rv">Every number shows what it counts. Missed and late forecasts stay in the denominator.</p></div>
         <div className="seg" role="tablist">{WINDOWS.map(([k, l]) => <button key={k} role="tab" aria-selected={win === k} onClick={() => setWin(k)}>{l}</button>)}</div></div>
-      {s?.mode === "demo" && <p className="demo-note">Devnet demo: the engine is not connected yet. Directions are random, closes are real Binance prices. These numbers describe the demo feed, not PDQ&apos;s models.</p>}
+      {s?.mode === "demo" && <p className="demo-note">Devnet demo: the engine is not connected yet. Forecasts come from a rule-based demo simulator (seven simple rules on real Binance candles and CoinGecko funding, no look-ahead), in the engine&apos;s exact format; closes are real Binance prices. These numbers describe the simulator, not PDQ&apos;s models.</p>}
       <div className="metrics">{M.map(([k, v, n, tip]) => <div key={k} className="card metric" title={tip}><div className="lbl">{k}</div><div className="mv num">{fmt.pct(v)}</div><div className="lbl num">{n}</div></div>)}
         {s && <div className="card metric"><div className="lbl">Missed · Late</div><div className="mv num">{s.missed} · {s.late_on_chain}</div><div className="lbl">missed hours · late on-chain records</div></div>}</div>
       <div className="perf2">

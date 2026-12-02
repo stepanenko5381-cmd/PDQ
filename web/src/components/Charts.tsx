@@ -38,7 +38,7 @@ const baseOpts = {
 };
 
 /** Live track: reference market (scoring) as the main area, BTC on Solana as a thin line, the mark as a dashed price line. */
-export function TrackChart({ reference, solana, mark, start, className }: { reference: [number, number][]; solana: [number, number][]; mark: number | null; start: number | null; className?: string }) {
+export function TrackChart({ reference, solana, mark, start, live, className }: { reference: [number, number][]; solana: [number, number][]; mark: number | null; start: number | null; live?: number | null; className?: string }) {
   const sref = useRef<{ a: ISeriesApi<"Area">; l: ISeriesApi<"Line"> } | null>(null);
   const ref = useThemed(el => {
     const chart = createChart(el, baseOpts);
@@ -59,6 +59,12 @@ export function TrackChart({ reference, solana, mark, start, className }: { refe
     s.a.setData(reference.map(([t, p]) => ({ time: Math.floor(t / 1000) as Time, value: p })));
     s.l.setData(solana.map(([t, p]) => ({ time: Math.floor(t / 1000) as Time, value: p })));
   }, [reference, solana, mark, start]);
+  // Live tick: move the current minute's point with the latest trade price between full refreshes.
+  useEffect(() => {
+    const s = sref.current, last = reference.at(-1); if (!s || live == null || !last) return;
+    const minute = Math.floor(Date.now() / 60_000) * 60;
+    if (minute >= Math.floor(last[0] / 1000)) { try { s.a.update({ time: minute as Time, value: live }); } catch { /* older than the last bar: ignore */ } }
+  }, [live, reference]);
   return <div ref={ref} className={className} />;
 }
 
