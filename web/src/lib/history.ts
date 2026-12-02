@@ -13,7 +13,7 @@ const file = () => path.resolve(config.dataDir ?? ".data", "btc-hourly.json");
 
 type Pt = [number, number];
 interface Store { points: Pt[]; updated_at: string | null }
-let mem: Store | null = null, building = false;
+let mem: Store | null = null, building = false, lastError: string | null = null, progress: string | null = null;
 
 function load(): Store {
   if (mem) return mem;
@@ -33,18 +33,20 @@ export async function buildHistory() {
     let from = s.points.length ? s.points.at(-1)![0] - DAY : START;
     while (from < Date.now() - H) {
       const to = Math.min(from + CHUNK, Date.now());
+      progress = new Date(from).toISOString().slice(0, 10);
       const d = await cg<{ prices: Pt[] }>(`/coins/bitcoin/market_chart/range?vs_currency=usd&from=${Math.floor(from / 1000)}&to=${Math.floor(to / 1000)}`);
       for (const [t, p] of d.prices ?? []) if (t % H === 0 && Number.isFinite(p)) have.set(t, p);
       from = to;
       await new Promise(r => setTimeout(r, 400));
     }
     mem = { points: [...have.entries()].sort((a, b) => a[0] - b[0]), updated_at: new Date().toISOString() };
-    save(mem); cache = null;
-  } finally { building = false; }
+    save(mem); cache = null; lastError = null;
+  } catch (e) { lastError = `${progress ?? ""}: ${e instanceof Error ? e.message : String(e)}`; throw e; }
+  finally { building = false; }
 }
 
 export interface YearRow { year: number; hours: number; up_share: number; trend: number; countertrend: number }
-export interface LongBaselines { source: string; from: string | null; to: string | null; hours: number; up_share: number | null; trend: number | null; countertrend: number | null; always_up: number | null; years: YearRow[]; status: "ready" | "building" | "no_key" }
+export interface LongBaselines { source: string; from: string | null; to: string | null; hours: number; up_share: number | null; trend: number | null; countertrend: number | null; always_up: number | null; years: YearRow[]; status: "ready" | "building" | "no_key"; error?: string | null; loading_from?: string | null }
 let cache: { at: number; v: LongBaselines } | null = null;
 
 /** Direction of hour h = sign(price at h+1 − price at h). Trend predicts the previous hour's direction again. Flat hours are skipped. */
@@ -52,7 +54,7 @@ export function longBaselines(): LongBaselines {
   if (cache && Date.now() - cache.at < H) return cache.v;
   const pts = load().points;
   const base = { source: "CoinGecko /coins/bitcoin/market_chart/range, hourly", from: pts[0] ? new Date(pts[0][0]).toISOString() : null, to: pts.at(-1) ? new Date(pts.at(-1)![0]).toISOString() : null };
-  if (pts.length < 100) return { ...base, hours: 0, up_share: null, trend: null, countertrend: null, always_up: null, years: [], status: hasKey() ? "building" : "no_key" };
+  if (pts.length < 100) return { ...base, hours: 0, up_share: null, trend: null, countertrend: null, always_up: null, years: [], status: hasKey() ? "building" : "no_key", error: lastError, loading_from: building ? progress : null };
   const dirs: { t: number; d: 1 | -1 }[] = [];
   for (let i = 0; i + 1 < pts.length; i++) {
     if (pts[i + 1][0] - pts[i][0] !== H || pts[i + 1][1] === pts[i][1]) continue;
