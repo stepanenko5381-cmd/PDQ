@@ -1,0 +1,618 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDQ · Logbook</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@400;500&family=Red+Hat+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script>(()=>{let t;try{t=localStorage.getItem("pdq-theme")}catch(e){}document.documentElement.dataset.theme=t||(matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");})();</script>
+<style>
+/* PDQ · Logbook × Forecast office, v5
+   A ship's log records the heading and the barometer every watch. PDQ logs one heading per hour on Solana and scores it.
+   Instruments read like a ship's bridge: gauges with a threshold zone, signal lamps for filters, an engine-order
+   telegraph for the entry decision (ENTRY · WAIT · SKIP).
+   Themes: neutral graphite night (no blue) and clean paper. One amber accent with dark text. */
+:root{--font:"Red Hat Display",ui-sans-serif,system-ui,sans-serif;--mono:"Red Hat Mono",ui-monospace,monospace;--ease:cubic-bezier(.2,0,0,1);--acc:#F4A62A;--acc-h:#F7B547;--acc-ink:#141414}
+[data-theme=dark]{--bg:#0A0A0B;--s1:#121214;--s2:#19191C;--s3:#26262A;--edge:rgba(255,255,255,.07);--edge2:rgba(255,255,255,.14);--ink:#EDEDEF;--ink2:#B3B3BA;--muted:#85858E;--brass:#D9B25F;
+  --up:#4CC38A;--down:#F07167;--up-bg:rgba(76,195,138,.12);--down-bg:rgba(240,113,103,.12);--warn:#E3B341;--warn-bg:rgba(227,179,65,.12);
+  --series:#E4E4E7;--series-fill:rgba(255,255,255,.05);--target:#D9B25F;--acc-data:#F4A62A;--grid:rgba(255,255,255,.045);--shadow:none;--zone:rgba(76,195,138,.22);color-scheme:dark}
+[data-theme=light]{--bg:#FAFAFA;--s1:#FFFFFF;--s2:#F3F3F4;--s3:#E6E6E9;--edge:#E7E7EA;--edge2:#D2D2D7;--ink:#111113;--ink2:#45454D;--muted:#6B6B74;--brass:#9A6A12;
+  --up:#15784B;--down:#B93D36;--up-bg:#E7F3EC;--down-bg:#F8E8E6;--warn:#8A6212;--warn-bg:#FBF2DF;
+  --series:#18181B;--series-fill:rgba(24,24,27,.05);--target:#9A6A12;--acc-data:#D98B0B;--grid:#F0F0F2;--shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px -16px rgba(0,0,0,.14);--zone:rgba(21,120,75,.16);color-scheme:light}
+*{box-sizing:border-box;margin:0;min-width:0}
+html{background:var(--bg);color:var(--ink);font:400 16px/25px var(--font);-webkit-font-smoothing:antialiased;scroll-behavior:smooth;scroll-padding-top:80px}
+a{color:inherit;text-decoration:none} button{font:inherit;color:inherit}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.ic{flex:none;vertical-align:-3px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 32px}
+.muted{color:var(--muted)} .ink2{color:var(--ink2)} .up{color:var(--up)} .down{color:var(--down)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:4px}
+h2{font-size:40px;line-height:46px;font-weight:500;letter-spacing:-.025em}
+h3{font-size:17px;line-height:24px;font-weight:500}
+.sub{color:var(--ink2);font-size:18px;line-height:28px;margin-top:10px;max-width:600px}
+.lbl{font-size:13px;color:var(--muted)}
+section{padding:80px 0;border-top:1px solid var(--edge)}
+.shead{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:46px;padding:0 22px;border-radius:8px;border:1px solid transparent;font-weight:500;cursor:pointer;white-space:nowrap;transition:background .2s var(--ease),border-color .2s}
+.btn-acc{background:var(--acc);color:var(--acc-ink)} .btn-acc:hover{background:var(--acc-h)}
+.btn-line{border-color:var(--edge2);background:transparent} .btn-line:hover{background:var(--s2)}
+.btn-sm{height:38px;padding:0 14px;font-size:15px}
+.tag{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:4px;background:var(--s2);font-size:12px;color:var(--ink2);white-space:nowrap}
+.tag.ok{background:var(--up-bg);color:var(--up)} .tag.warn{background:var(--warn-bg);color:var(--warn)}
+.card{background:var(--s1);border:1px solid var(--edge);border-radius:12px;padding:24px;box-shadow:var(--shadow)}
+.rv{opacity:0;transform:translateY(16px);transition:opacity .6s var(--ease),transform .6s var(--ease)} .rv.in{opacity:1;transform:none}
+.view{display:none} .view.on{display:block}
+
+/* header */
+header{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--edge)}
+.hdr{height:64px;display:flex;align-items:center;gap:28px}
+.logo{font-weight:500;font-size:19px;display:flex;align-items:center;gap:10px}
+.logo svg{width:22px;height:22px}
+.hdr nav{display:flex;gap:22px;color:var(--ink2);font-size:15px} .hdr nav a:hover{color:var(--ink)}
+.hdr .r{margin-left:auto;display:flex;align-items:center;gap:12px} .net{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px} .net i{width:6px;height:6px;border-radius:3px;background:var(--warn)}
+.theme{width:60px;height:32px;border-radius:16px;border:1px solid var(--edge2);background:var(--s2);position:relative;cursor:pointer;flex:none}
+.theme i{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:12px;background:var(--s1);box-shadow:0 1px 3px rgba(0,0,0,.3);display:grid;place-items:center;color:var(--ink);transition:transform .35s var(--ease)}
+[data-theme=light] .theme i{transform:translateX(28px)} .theme svg{width:13px;height:13px} [data-theme=dark] .theme .sun,[data-theme=light] .theme .moon{display:none}
+.acct{display:none;align-items:center;gap:8px;height:38px;padding:0 12px 0 8px;border-radius:19px;border:1px solid var(--edge2);background:var(--s1);cursor:pointer}
+.acct .av{width:24px;height:24px;border-radius:12px;background:conic-gradient(from 90deg,var(--acc),var(--brass),var(--s3),var(--acc))}
+.signed .acct{display:inline-flex} .signed #connect{display:none}
+
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:48px;align-items:center;padding-top:36px;padding-bottom:28px}
+.cbox{position:relative;max-width:460px;margin:0 auto;width:100%}
+.compass{width:100%;aspect-ratio:1}
+.compass svg{width:100%;height:100%;overflow:visible}
+#needle{transform-origin:240px 240px;transform:rotate(var(--deg,0deg))}
+.call{position:absolute;font-size:12px;line-height:16px;color:var(--ink2);display:flex;align-items:center;gap:8px;white-space:nowrap}
+.call i{width:24px;height:1px;background:var(--edge2)}
+.call b{font-weight:500;color:var(--ink)}
+.watch{font-size:14px;color:var(--muted);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.watch i{width:8px;height:8px;border-radius:4px;background:var(--acc)}
+.head{font-size:84px;line-height:86px;font-weight:500;letter-spacing:-.045em;margin:14px 0 10px}
+.head span{color:var(--up)}
+.mark{font-size:20px;line-height:30px;color:var(--ink2)} .mark b{font-weight:400;color:var(--ink)}
+.reads{display:grid;grid-template-columns:repeat(3,auto);justify-content:start;gap:40px;margin:24px 0;padding:16px 0;border-top:1px solid var(--edge);border-bottom:1px solid var(--edge)}
+.reads .v{font-size:24px;line-height:32px}
+.cta{display:flex;gap:12px;flex-wrap:wrap}
+.strip-h{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:8px}
+.strip{display:grid;grid-template-columns:repeat(14,minmax(0,1fr));background:var(--s1);border:1px solid var(--edge);border-radius:12px;overflow:hidden;box-shadow:var(--shadow);margin-bottom:56px}
+.w{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 4px;border-right:1px solid var(--edge);font-size:13px;opacity:0;animation:wi .4s var(--ease) forwards;animation-delay:calc(var(--d)*35ms)}
+@keyframes wi{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.w:last-child{border-right:0} .w .t{color:var(--muted)} .w .f svg{width:18px;height:18px}
+.w .o{width:22px;height:22px;border-radius:11px;display:grid;place-items:center} .w .o.ok{background:var(--up-bg);color:var(--up)} .w .o.bad{background:var(--down-bg);color:var(--down)}
+.w.now{background:var(--s2)} .w.now .t{color:var(--ink);font-weight:500} .w.next{color:var(--muted)}
+
+/* read it */
+.read3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:32px}
+.read3 .card{display:grid;grid-template-columns:44px 1fr;gap:16px;align-items:start}
+.read3 .ico{width:44px;height:44px;border-radius:10px;background:var(--s2);display:grid;place-items:center;color:var(--acc)}
+.read3 p{color:var(--ink2);font-size:15px;line-height:23px;margin-top:4px}
+.track{height:360px;margin-top:24px;background:var(--s1);border:1px solid var(--edge);border-radius:12px;padding:12px 8px 8px;box-shadow:var(--shadow)}
+.key{display:flex;gap:20px;font-size:13px;color:var(--muted);margin-top:10px;flex-wrap:wrap} .key span{display:flex;align-items:center;gap:8px} .key i{width:16px;height:2px;border-radius:1px}
+
+/* bridge */
+.bridge{margin-top:36px;display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:stretch}
+.console{background:var(--s1);border:1px solid var(--edge);border-radius:16px;padding:24px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.c-top{display:grid;grid-template-columns:1fr 1fr 1.1fr;gap:16px;align-items:stretch}
+.g{background:var(--s2);border-radius:12px;padding:14px 14px 10px;text-align:center;position:relative}
+.g svg{width:100%;height:auto;display:block}
+.g .nm{font-size:13px;color:var(--ink2);margin-top:2px} .g .nm.m{font:400 10px/13px var(--mono);overflow-wrap:anywhere;min-height:26px}
+.g .vl{font:500 22px var(--mono);margin-top:2px}
+.g.sm .vl{font-size:15px}
+.g .nd{transform-origin:100px 100px;transform:rotate(-90deg);transition:transform 1.2s cubic-bezier(.34,1.35,.5,1);transition-delay:calc(var(--d)*70ms)}
+.live-on .g .nd{transform:rotate(var(--a))}
+.models{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;margin-top:16px}
+.lamps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
+.lamp{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:10px;background:var(--s2);font-size:14px;flex:1;min-width:150px}
+.lamp i{width:12px;height:12px;border-radius:6px;background:var(--s3);flex:none;transition:background .4s,box-shadow .4s}
+.live-on .lamp.ok i{background:var(--up);box-shadow:0 0 0 4px var(--up-bg)} .live-on .lamp.warn i{background:var(--warn);box-shadow:0 0 0 4px var(--warn-bg)}
+.lamp span,.lamp b{white-space:nowrap} .lamp span{color:var(--ink2)} .lamp b{font-weight:400;margin-left:auto;font-size:13px;color:var(--muted)}
+.tele{display:flex;flex-direction:column;align-items:center;justify-content:center}
+.tele svg{width:100%;max-width:240px}
+.tele .hd{transform-origin:120px 120px;transform:rotate(0deg);transition:transform 1.3s cubic-bezier(.34,1.4,.5,1) .5s}
+.live-on .tele .hd{transform:rotate(var(--t))}
+.tele .why{font-size:13px;line-height:19px;color:var(--ink2);text-align:center;margin-top:4px;min-height:38px}
+.vl,.tele .why,.lamp b{transition:color .3s}
+.console:not(.live-on) .vl,.console:not(.live-on) .tele .why,.console:not(.live-on) .lamp b{color:transparent;background:var(--s3);border-radius:4px}
+.lockpane{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:var(--s1);border:1px solid var(--edge2);border-radius:14px;padding:20px 24px;text-align:center;box-shadow:0 20px 40px -20px rgba(0,0,0,.5);width:300px;transition:opacity .3s,transform .3s}
+.live-on .lockpane{opacity:0;pointer-events:none;transform:translate(-50%,-46%)}
+.lockpane p{font-size:14px;color:var(--ink2);margin:6px 0 14px}
+.sidebar{display:grid;gap:16px;align-content:start}
+.price{font:500 48px/52px var(--mono);letter-spacing:-.04em;margin:8px 0 4px}
+.legend3{display:flex;gap:16px;font-size:12px;color:var(--muted);margin-top:14px;flex-wrap:wrap} .legend3 span{display:flex;gap:6px;align-items:center} .legend3 i{width:14px;height:6px;border-radius:3px}
+
+/* trade how-to */
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin-top:36px;counter-reset:s}
+.steps .card{position:relative}
+.steps .n{font:500 13px var(--mono);color:var(--acc)} .steps h3{margin:10px 0 6px} .steps p{color:var(--ink2);font-size:15px;line-height:23px}
+.example{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px;margin-top:16px}
+.kv{display:flex;justify-content:space-between;gap:12px;min-height:40px;align-items:center;border-bottom:1px solid var(--edge);font-size:15px} .kv:last-child{border-bottom:0} .kv span:first-child{color:var(--ink2)}
+.calc .in{display:flex;align-items:center;height:44px;border:1px solid var(--edge2);border-radius:8px;padding:0 12px;background:var(--bg);margin:6px 0 12px}
+.calc input{flex:1;border:0;background:none;outline:none;font:400 18px var(--mono);color:var(--ink)}
+.chips{display:flex;gap:6px;margin-bottom:12px} .chips button{flex:1;height:32px;border-radius:6px;border:1px solid var(--edge2);background:none;cursor:pointer;font:400 13px var(--mono)} .chips button:hover{background:var(--s2)}
+.note{font-size:13px;line-height:20px;color:var(--muted);margin-top:12px}
+
+/* log */
+.ver{display:grid;grid-template-columns:auto minmax(0,1fr);gap:56px;align-items:center;margin-top:36px}
+.hit{font:500 104px/1 var(--mono);letter-spacing:-.06em} .hit small{font-size:40px}
+.cum{height:220px;background:var(--s1);border:1px solid var(--edge);border-radius:12px;padding:8px;box-shadow:var(--shadow)}
+.tally{font:400 15px var(--mono);color:var(--ink2)}
+.book{margin-top:24px;background:var(--s1);border:1px solid var(--edge);border-radius:12px;overflow:hidden;box-shadow:var(--shadow)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{font-weight:400;color:var(--muted);font-size:12px;text-align:left;padding:12px 20px;border-bottom:1px solid var(--edge2)}
+td{padding:0 20px;height:46px;border-bottom:1px solid var(--edge);white-space:nowrap}
+.book tbody tr{opacity:0;transform:translateX(-8px);transition:opacity .4s var(--ease),transform .4s var(--ease)} .book.go tbody tr{opacity:1;transform:none;transition-delay:calc(var(--d)*45ms)}
+.r{text-align:right} .res{display:inline-flex;align-items:center;gap:6px} .ink-line{font:400 13px var(--mono);color:var(--muted)}
+
+/* community */
+.comm{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:24px;margin-top:36px;align-items:start}
+.pts{display:grid;gap:0}
+.pts div{display:grid;grid-template-columns:40px 1fr;gap:14px;padding:16px 0;border-bottom:1px solid var(--edge)}
+.pts .ico{width:40px;height:40px;border-radius:10px;background:var(--s2);display:grid;place-items:center;color:var(--brass)}
+.pts p{color:var(--ink2);font-size:15px;line-height:23px;margin-top:2px}
+.code{background:var(--s1);border:1px solid var(--edge);border-radius:12px;overflow:hidden;box-shadow:var(--shadow)}
+.code .bar{display:flex;align-items:center;justify-content:space-between;padding:10px 16px;border-bottom:1px solid var(--edge);font-size:13px;color:var(--muted)}
+.code pre{margin:0;padding:16px;font:400 13px/21px var(--mono);color:var(--ink2);overflow-x:auto}
+.code .k{color:var(--acc-data)} .code .s{color:var(--up)} .code .c{color:var(--muted)}
+.ports{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+.vh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-weight:500}
+
+/* next */
+.dr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:56px;align-items:center;margin-top:32px}
+.formula{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:17px;margin:0 0 24px}
+.formula span{padding:8px 14px;border-radius:8px;border:1px solid var(--edge2)} .formula .have{border-color:var(--up);color:var(--up)} .formula b{font-weight:400;color:var(--muted)} .formula .goal{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+.road div{display:grid;grid-template-columns:110px 1fr;padding:12px 0;border-bottom:1px solid var(--edge);font-size:15px} .road span:first-child{font:400 13px var(--mono);color:var(--muted)} .road .on span{color:var(--brass)}
+.cone{height:300px;background:var(--s1);border:1px solid var(--edge);border-radius:12px;padding:8px;box-shadow:var(--shadow)}
+.join{margin-top:64px;padding:44px;border-radius:16px;background:var(--s2);border:1px solid var(--edge);display:flex;align-items:center;gap:32px}
+.join h3{font-size:30px;line-height:36px;letter-spacing:-.02em} .join p{color:var(--ink2);margin-top:6px;font-size:14px} .join .btn{margin-left:auto}
+details{border-bottom:1px solid var(--edge)} summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:16px 0;font-size:17px} summary::-webkit-details-marker{display:none}
+summary .ic{transition:transform .2s} details[open] summary .ic{transform:rotate(90deg)} details p{color:var(--ink2);padding-bottom:16px}
+.faq{display:grid;grid-template-columns:320px minmax(0,1fr);gap:48px}
+footer{border-top:1px solid var(--edge);padding:32px 0 48px;font-size:13px;color:var(--muted)}
+.foot{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:32px} .foot h4{font-weight:500;color:var(--ink);font-size:14px;margin-bottom:10px} .foot ul{list-style:none;padding:0;display:grid;gap:6px} .foot a:hover{color:var(--ink)}
+
+/* modal */
+dialog{margin:auto;border:1px solid var(--edge2);border-radius:16px;background:var(--s1);color:var(--ink);padding:0;width:min(440px,calc(100vw - 32px));box-shadow:0 30px 60px -20px rgba(0,0,0,.5)}
+dialog::backdrop{background:rgba(0,0,0,.55);backdrop-filter:blur(2px)}
+dialog[open]{animation:dlg .3s var(--ease)} @keyframes dlg{from{opacity:0;transform:translateY(10px) scale(.98)}}
+.dh{display:flex;align-items:center;justify-content:space-between;padding:18px 20px;border-bottom:1px solid var(--edge)} .dh h3{font-size:18px}
+.x{width:32px;height:32px;border-radius:16px;border:0;background:none;cursor:pointer;color:var(--muted)} .x:hover{background:var(--s2);color:var(--ink)}
+.db{padding:20px}
+.stepper{display:flex;gap:6px;margin-bottom:16px} .stepper i{flex:1;height:3px;border-radius:2px;background:var(--s3)} .stepper i.on{background:var(--acc)}
+.wl{display:grid;gap:8px}
+.wl button{display:flex;align-items:center;gap:12px;height:56px;padding:0 14px;border-radius:10px;border:1px solid var(--edge);background:var(--s2);cursor:pointer;text-align:left}
+.wl button:hover{border-color:var(--edge2)}
+.wl .wi{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;font-weight:500;font-size:14px;color:#fff}
+.wl .st{margin-left:auto;font-size:12px;color:var(--muted)} .wl .st.ok{color:var(--up)}
+.msg{background:var(--bg);border:1px solid var(--edge);border-radius:10px;padding:12px 14px;font:400 12px/19px var(--mono);color:var(--ink2);white-space:pre-wrap;margin:12px 0}
+.fine{font-size:12px;line-height:18px;color:var(--muted);margin-top:10px}
+.q{display:grid;gap:0;margin:4px 0 14px} .q .big{font:500 36px/40px var(--mono);letter-spacing:-.03em;margin:4px 0}
+.spin{width:44px;height:44px;border-radius:22px;border:3px solid var(--s3);border-top-color:var(--acc);animation:sp 1s linear infinite;margin:8px auto 14px} @keyframes sp{to{transform:rotate(360deg)}}
+.okc{width:52px;height:52px;border-radius:26px;background:var(--up-bg);color:var(--up);display:grid;place-items:center;margin:8px auto 14px}
+.center{text-align:center}
+
+/* account */
+.acc-head{display:flex;align-items:center;gap:16px;padding:40px 0 24px}
+.acc-head .av{width:56px;height:56px;border-radius:28px;background:conic-gradient(from 90deg,var(--acc),var(--brass),var(--s3),var(--acc))}
+.acc-grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px;padding-bottom:80px}
+.days{height:8px;border-radius:4px;background:var(--s3);overflow:hidden;margin:14px 0 8px} .days i{display:block;height:100%;background:var(--up);border-radius:4px}
+.mini{display:flex;align-items:center;gap:16px}
+.mini .dir{font-size:40px;line-height:44px;font-weight:500;letter-spacing:-.03em;color:var(--up)}
+.empty{padding:24px;text-align:center;color:var(--muted);font-size:14px}
+
+/* legal */
+.legal{max-width:760px;padding:48px 0 96px}
+.legal h1{font-size:44px;line-height:50px;font-weight:500;letter-spacing:-.03em}
+.legal .meta{color:var(--muted);font-size:14px;margin:10px 0 32px}
+.legal h3{font-size:20px;margin:32px 0 8px} .legal p,.legal li{color:var(--ink2);font-size:16px;line-height:26px} .legal ul{padding-left:20px;display:grid;gap:6px;margin-top:8px}
+.legal .tbd{background:var(--warn-bg);color:var(--warn);border-radius:8px;padding:12px 14px;font-size:14px;margin-bottom:24px}
+.legal nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px} .legal nav a{height:32px;padding:0 12px;border-radius:16px;border:1px solid var(--edge2);display:inline-flex;align-items:center;font-size:14px;color:var(--ink2)} .legal nav a.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;z-index:60;transition:all .3s var(--ease)} .toast.on{opacity:1;transform:translate(-50%,0)}
+
+@media (max-width:980px){.hero,.bridge,.dr,.faq,.ver,.comm,.example,.acc-grid{grid-template-columns:1fr}.c-top{grid-template-columns:1fr 1fr}.c-top .tele{grid-column:1/-1}.models{grid-template-columns:repeat(4,minmax(0,1fr))}.steps,.read3{grid-template-columns:1fr 1fr}.strip{grid-template-columns:repeat(8,minmax(0,1fr))}.strip .w:nth-child(-n+6){display:none}.call{display:none}.foot{grid-template-columns:1fr 1fr}}
+@media (max-width:640px){
+  .lamps{grid-template-columns:1fr} .strip-h span:last-child{display:none}
+  .wrap{padding:0 16px} .hdr nav,.net{display:none} .hdr{gap:10px} h2{font-size:30px;line-height:34px} section{padding:56px 0}
+  .hero{padding-top:16px;gap:8px} .cbox{max-width:240px} .head{font-size:58px;line-height:60px;margin:10px 0 8px} .mark{font-size:17px;line-height:26px}
+  .reads{gap:18px;margin:18px 0} .reads .v{font-size:18px;line-height:26px} .cta{flex-direction:column} .cta .btn{width:100%}
+  .strip{grid-template-columns:repeat(6,minmax(0,1fr));margin-bottom:40px} .strip .w:nth-child(-n+8){display:none}
+  .steps,.read3,.ports{grid-template-columns:1fr} .models{grid-template-columns:repeat(3,minmax(0,1fr))} .console{padding:14px} .c-top{gap:10px}
+  .hit{font-size:76px} .hide-m{display:none} td,th{padding-left:12px;padding-right:12px;font-size:14px}
+  .join{flex-direction:column;align-items:flex-start;padding:28px} .join .btn{margin-left:0} .foot{grid-template-columns:1fr} #connect span.t{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.rv,.w,.book tbody tr{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<header><div class="wrap hdr">
+  <a class="logo" href="#/"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="var(--brass)" stroke-width="1.5"/><path d="M12 4l2.5 8L12 20l-2.5-8z" fill="var(--acc)"/></svg>PDQ</a>
+  <nav><a href="#/read">How to read</a><a href="#/instruments">Instruments</a><a href="#/trade">Trade it</a><a href="#/log">Log</a><a href="#/solana">Solana</a></nav>
+  <div class="r"><span class="net"><i></i>Devnet</span>
+    <button class="theme" id="theme" aria-label="Switch theme"><i><svg class="sun" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="3"/><path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1"/></svg><svg class="moon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M13 9.5A5.5 5.5 0 0 1 6.5 3a5.5 5.5 0 1 0 6.5 6.5z"/></svg></i></button>
+    <button class="btn btn-line btn-sm" id="connect"><span data-i="wallet"></span><span class="t">Connect wallet</span></button>
+    <a class="acct" href="#/account"><span class="av"></span><span class="num" id="short"></span><span class="tag ok" id="hdrsub" style="display:none">Early Access</span></a>
+  </div>
+</div></header>
+
+<!-- ============ HOME ============ -->
+<div class="view on" id="v-home">
+<main class="wrap">
+  <div class="hero">
+    <div class="cbox">
+      <div class="compass" aria-label="Compass: PDQ's heading for this hour is up"><svg viewBox="0 0 480 480" id="comp"></svg></div>
+    </div>
+    <div>
+      <div class="watch"><i></i>Bitcoin · this watch <span class="num" id="win"></span> UTC <span class="tag">Demo</span></div>
+      <div class="head">Heading <span>up.</span></div>
+      <p class="mark">PDQ's AI expects BTC to close the hour above <b class="num" id="ref"></b>.</p>
+      <div class="reads">
+        <div><div class="lbl">Now</div><div class="v num" id="px"></div></div>
+        <div><div class="lbl">vs the mark</div><div class="v num" id="dl"></div></div>
+        <div><div class="lbl">Watch ends in</div><div class="v num" id="left"></div></div>
+      </div>
+      <div class="cta"><button class="btn btn-acc" data-buy>Unlock the instruments · $10</button><a class="btn btn-line" href="#/read">How to read the compass</a></div>
+    </div>
+  </div>
+  <div class="strip-h"><span>Last watches: heading and result</span><span>Logged on Solana, nothing torn out</span></div>
+  <div class="strip" id="strip"></div>
+</main>
+
+<section id="read"><div class="wrap">
+  <h2 class="rv">How to read the compass.</h2>
+  <p class="sub rv">One hour is one watch. At the start of each watch PDQ sets a heading and logs it on Solana.</p>
+  <div class="read3">
+    <div class="card rv"><span class="ico" data-i="up" data-s="20"></span><div><h3>The needle</h3><p>Points UP or DOWN: will BTC close this hour above or below the mark. It is set once and never moves inside the hour.</p></div></div>
+    <div class="card rv"><span class="ico" data-i="minus" data-s="20"></span><div><h3>The mark</h3><p>The price to beat: BTC at the start of the watch. The brass dashed line on the chart below.</p></div></div>
+    <div class="card rv"><span class="ico" data-i="shield" data-s="20"></span><div><h3>The log</h3><p>Each heading is written to Solana within seconds of :00. At :59 the close is compared with the mark and scored.</p></div></div>
+  </div>
+  <div class="track rv" id="trk"></div>
+  <div class="key"><span><i style="background:var(--series)"></i>BTC on Solana · Orca cbBTC/USDC · live</span><span><i style="background:var(--target)"></i>Mark to beat</span><span><i style="background:var(--acc-data)"></i>Heading logged</span></div>
+</div></section>
+
+<section id="instruments"><div class="wrap">
+  <div class="shead"><div><h2 class="rv">The bridge: why the needle points up.</h2><p class="sub rv">Seven models vote. Two ensembles must sit inside their zone. Filters light up. The telegraph gives the order.</p></div></div>
+  <div class="bridge">
+    <div class="console rv" id="console">
+      <div class="c-top">
+        <div class="g" id="g-wide"></div>
+        <div class="g" id="g-nn"></div>
+        <div class="g tele"><svg viewBox="0 0 240 150" id="tele"></svg><div class="why" id="why">Up against a falling hourly trend. Confirm at 10:15.</div></div>
+      </div>
+      <div class="models" id="models"></div>
+      <div class="lamps" id="lamps"></div>
+      <div class="legend3"><span><i style="background:var(--zone)"></i>Threshold zone, the needle must be inside</span><span><i style="background:var(--acc)"></i>Ensemble</span><span><i style="background:var(--ink)"></i>Model</span></div>
+      <div class="lockpane" id="lockpane"><span data-i="lock" data-s="20"></span><h3 style="margin-top:6px">The bridge is locked</h3><p>Subscribers see every dial, lamp and order, live each hour.</p>
+        <button class="btn btn-acc" style="width:100%" data-buy>Unlock · $10 / 30 days</button>
+        <button class="btn btn-line btn-sm" style="width:100%;margin-top:8px" id="preview">Preview an example</button></div>
+    </div>
+    <div class="sidebar">
+      <div class="card"><div class="lbl">Early Access</div><div class="price">$10</div><p class="ink2">30 days · paid once in SOL · no auto-renewal</p>
+        <button class="btn btn-acc" style="width:100%;margin-top:18px" data-buy id="sidebuy">Connect wallet to subscribe</button>
+        <p class="fine">Every subscription funds the research for PDQ Pro.</p></div>
+      <div class="card"><h3>What the order means</h3>
+        <div class="kv"><span><span class="tag ok">ENTRY</span></span><span class="ink2" style="font-size:14px">filters passed</span></div>
+        <div class="kv"><span><span class="tag warn">WAIT</span></span><span class="ink2" style="font-size:14px">confirm at :15</span></div>
+        <div class="kv"><span><span class="tag">SKIP</span></span><span class="ink2" style="font-size:14px">conditions not met</span></div></div>
+    </div>
+  </div>
+</div></section>
+
+<section id="trade"><div class="wrap">
+  <h2 class="rv">How traders use the heading.</h2>
+  <p class="sub rv">PDQ never trades for you. This is how a subscriber can act on one watch, step by step.</p>
+  <div class="steps">
+    <div class="card rv"><span class="n">01 · :00</span><h3>Read the heading</h3><p>The needle and the mark, free for everyone, logged on Solana.</p></div>
+    <div class="card rv"><span class="n">02 · :00–:15</span><h3>Check the order</h3><p>ENTRY, WAIT or SKIP from the bridge. WAIT means confirm at :15.</p></div>
+    <div class="card rv"><span class="n">03 · entry</span><h3>Open on Solana</h3><p>Long for UP, short for DOWN, on Phoenix or Jupiter perps. Size to your own risk.</p></div>
+    <div class="card rv"><span class="n">04 · :59</span><h3>Close the watch</h3><p>Exit at the close or on your stop. The next heading is already being set.</p></div>
+  </div>
+  <div class="example">
+    <div class="card rv"><div class="vh">Example watch, 07:00–08:00 UTC <span class="tag">Illustration</span></div>
+      <div class="kv"><span>Heading</span><span class="up">Up · ENTRY</span></div>
+      <div class="kv"><span>Long $10,000 at the mark</span><span class="num">59,776.54</span></div>
+      <div class="kv"><span>Close at 08:00</span><span class="num">59,955.27</span></div>
+      <div class="kv"><span>Price move</span><span class="num up">+0.30% · +$29.90</span></div>
+      <div class="kv"><span>Entry and exit cost, Phoenix</span><span class="num">−$7.80</span></div>
+      <div class="kv"><span>Result before funding</span><span class="num up">+$22.10</span></div>
+      <p class="note">Real prices from that hour. Wrong headings lose money the same way; leverage multiplies both. Not a promise of results.</p></div>
+    <div class="card calc rv"><div class="vh">Cost to set sail</div>
+      <label class="lbl" for="nt">Position size, USD</label><div class="in"><input id="nt" inputmode="numeric" value="10000"><span class="lbl">USD</span></div>
+      <div class="chips"><button data-n="1000">1k</button><button data-n="10000">10k</button><button data-n="50000">50k</button><button data-n="100000">100k</button></div>
+      <div class="kv"><span>Phoenix, spread + taker, in and out</span><span class="num" id="c1"></span></div>
+      <div class="kv"><span>Jupiter, fees + impact, in and out</span><span class="num" id="c2"></span></div>
+      <div class="kv"><span>Move needed to break even</span><span class="num" id="c3"></span></div>
+      <p class="note">Sample venue fees. The app reads live spreads and fees from Phoenix and Jupiter.</p></div>
+  </div>
+</div></section>
+
+<section id="log"><div class="wrap">
+  <div class="shead"><div><h2 class="rv">The log. Nothing torn out.</h2><p class="sub rv">Entered on Solana before each watch ends, scored after.</p></div><div class="tally rv" id="tally"></div></div>
+  <div class="ver">
+    <div class="rv"><div class="hit" id="hit">0<small>%</small></div><p class="muted" style="margin-top:10px">on course, last 72 watches</p></div>
+    <div class="rv"><div class="cum" id="cum"></div><p class="lbl" style="margin-top:8px">On-course watches above a coin toss, cumulative</p></div>
+  </div>
+  <div class="book" id="book"><table><thead><tr><th>Watch, UTC</th><th>Heading</th><th class="r hide-m">Mark</th><th class="r">Close</th><th>Result</th><th class="hide-m">Entered on Solana</th></tr></thead><tbody id="rows"></tbody></table></div>
+  <p class="lbl" style="margin-top:10px">Demo log: headings are random, closes are real BTC prices on Solana. Accuracy is not profitability.</p>
+</div></section>
+
+<section id="solana"><div class="wrap">
+  <h2 class="rv">What PDQ gives the Solana community.</h2>
+  <p class="sub rv">The heading is a public good: free to read, impossible to edit, easy to build on.</p>
+  <div class="comm">
+    <div class="pts rv">
+      <div><span class="ico" data-i="feed" data-s="18"></span><span><h3>An open forecast feed</h3><p>Every hourly heading is free. Bots, dashboards and AI agents read it directly.</p></span></div>
+      <div><span class="ico" data-i="shield" data-s="18"></span><span><h3>A registry anyone can verify</h3><p>One account per hour, derived from the hour itself. No server to trust.</p></span></div>
+      <div><span class="ico" data-i="layers" data-s="18"></span><span><h3>Flow for Solana perps</h3><p>Each heading links to Phoenix and Jupiter with real execution costs.</p></span></div>
+      <div><span class="ico" data-i="bolt" data-s="18"></span><span><h3>Cheap enough to run forever</h3><p>A record every hour costs a fraction of a cent.</p></span></div>
+    </div>
+    <div class="rv">
+      <div class="code"><div class="bar"><span>Read this hour's heading from any app</span><button class="btn btn-line btn-sm" id="copy" style="height:30px">Copy</button></div>
+<pre id="snippet"><span class="k">import</span> { Connection, PublicKey } <span class="k">from</span> <span class="s">"@solana/web3.js"</span>;
+
+<span class="k">const</span> REGISTRY = <span class="k">new</span> PublicKey(<span class="s">"PDQ…registry"</span>); <span class="c">// published at launch</span>
+<span class="k">const</span> hour = Math.floor(Date.now() / 3.6e6) * 3600;
+<span class="k">const</span> [pda] = PublicKey.findProgramAddressSync(
+  [Buffer.from(<span class="s">"forecast"</span>), Buffer.from(<span class="s">"BTC-H1"</span>), u64(hour)], REGISTRY);
+
+<span class="k">const</span> acc = <span class="k">await</span> conn.getAccountInfo(pda);
+<span class="c">// → { direction: "UP", start: hour, published_at, publisher }</span></pre></div>
+      <div class="ports">
+        <div class="card"><div class="vh">Phoenix · BTC-PERP <span class="tag">Sample</span></div><div class="kv"><span>Mark</span><span class="num">59,781.20</span></div><div class="kv"><span>Spread</span><span class="num">0.8 bps</span></div></div>
+        <div class="card"><div class="vh">Jupiter Perps · BTC <span class="tag">Sample</span></div><div class="kv"><span>Oracle</span><span class="num">59,776.10</span></div><div class="kv"><span>Impact, $10k</span><span class="num">0.01%</span></div></div>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<section id="next"><div class="wrap">
+  <h2 class="rv">Next: dead reckoning.</h2>
+  <div class="dr">
+    <div class="rv"><p class="sub" style="margin:0 0 24px">Position is direction plus speed plus time. PDQ Pro adds the rest: the expected close and its cone.</p>
+      <div class="formula"><span class="have">Direction</span><b>+</b><span>Speed</span><b>+</b><span>Time</span><b>=</b><span class="goal">Position</span></div>
+      <div class="road"><div><span>Live</span><span>Heading every hour</span></div><div class="on"><span>Now</span><span>Log on Solana, wallet access</span></div><div><span>Research</span><span>Expected close</span></div><div><span>Planned</span><span>Range · PDQ Pro, separate tier</span></div></div></div>
+    <div class="rv"><div class="cone" id="cone"></div><p class="lbl" style="margin-top:8px">Illustration, not a live prediction</p></div>
+  </div>
+  <div class="join rv"><div><h3>Fund the next instrument.</h3><p>Early Access pays for research. A subscription, not an investment.</p></div><button class="btn btn-acc" data-buy>Join · $10 / 30 days</button></div>
+</div></section>
+
+<section style="padding-top:56px"><div class="wrap faq"><h2>Questions</h2><div id="faq"></div></div></section>
+</div>
+
+<!-- ============ ACCOUNT ============ -->
+<div class="view" id="v-account"><div class="wrap">
+  <div class="acc-head"><span class="av"></span><div><div class="lbl">Signed in with <span id="a-wallet-name"></span></div><div class="num" style="font-size:22px" id="a-addr"></div></div>
+    <button class="btn btn-line btn-sm" style="margin-left:auto" id="signout">Sign out</button></div>
+  <div class="acc-grid">
+    <div style="display:grid;gap:16px;align-content:start">
+      <div class="card" id="a-sub"></div>
+      <div class="card"><div class="vh">This watch <a class="lbl" href="#/instruments">Open the bridge</a></div>
+        <div class="mini"><span class="dir">↑ Up</span><div><div class="num" id="a-win"></div><div class="lbl">mark <span class="num" id="a-ref"></span></div></div><span class="tag warn" style="margin-left:auto" id="a-order">WAIT · 10:15</span></div></div>
+      <div class="card"><div class="vh">Payments</div><table><thead><tr><th>Date, UTC</th><th class="r">Amount</th><th class="hide-m">Transaction</th><th>Status</th></tr></thead><tbody id="a-pay"></tbody></table></div>
+    </div>
+    <div style="display:grid;gap:16px;align-content:start">
+      <div class="card"><div class="vh">Wallet and session</div>
+        <div class="kv"><span>Address</span><span class="num" id="a-addr2"></span></div><div class="kv"><span>Network</span><span>Solana Devnet</span></div>
+        <div class="kv"><span>Signed in</span><span class="num" id="a-since"></span></div><div class="kv"><span>Session</span><span>7 days, this browser</span></div>
+        <p class="note">Signing in proves you own the wallet. It never moves funds and costs nothing.</p></div>
+      <div class="card"><div class="vh">Your data</div><p class="ink2" style="font-size:15px">We keep your wallet address, payments and session. No email, no name. See the <a href="#/privacy" style="text-decoration:underline">privacy policy</a>.</p></div>
+    </div>
+  </div>
+</div></div>
+
+<!-- ============ LEGAL ============ -->
+<div class="view" id="v-legal"><div class="wrap legal" id="legal"></div></div>
+
+<footer><div class="wrap foot">
+  <div><div class="logo" style="margin-bottom:10px"><svg viewBox="0 0 24 24" fill="none" width="20" height="20"><circle cx="12" cy="12" r="10" stroke="var(--brass)" stroke-width="1.5"/><path d="M12 4l2.5 8L12 20l-2.5-8z" fill="var(--acc)"/></svg>PDQ</div>
+    <p>AI forecasts for Bitcoin perpetual futures, logged on Solana. Information only, not investment advice. Leveraged perps can lose your whole position.</p></div>
+  <div><h4>Product</h4><ul><li><a href="#/read">How to read</a></li><li><a href="#/instruments">Instruments</a></li><li><a href="#/log">Log</a></li><li><a href="#/account">Account</a></li></ul></div>
+  <div><h4>Policies</h4><ul><li><a href="#/terms">Terms of service</a></li><li><a href="#/privacy">Privacy policy</a></li><li><a href="#/risk">Risk disclosure</a></li><li><a href="#/refunds">Payments and refunds</a></li></ul></div>
+</div></footer>
+
+<!-- ============ DIALOGS ============ -->
+<dialog id="dlg"><div class="dh"><h3 id="dt"></h3><button class="x" aria-label="Close" id="dx"><span data-i="x"></span></button></div><div class="db" id="db"></div></dialog>
+<div class="toast" id="toast"></div>
+
+<script src="lwc.js"></script><script src="data.js"></script><script src="core.js"></script>
+<script>
+{
+const {forecast:f,premium:p,history:h,fmt,now}=PDQ,$=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const toast=m=>{const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("on"),2400);};
+$("#win").textContent=`${fmt.hm(f.start)}–${fmt.hm(f.end)}`;$("#ref").textContent=fmt.usd(f.ref);
+
+/* ---------- session (mockup: kept in this browser) ---------- */
+let S={};try{S=JSON.parse(localStorage.getItem("pdq-session")||"{}")}catch(e){}
+const save=()=>{try{localStorage.setItem("pdq-session",JSON.stringify(S))}catch(e){}render();};
+const short=a=>a?a.slice(0,4)+"…"+a.slice(-4):"";
+const subActive=()=>S.expires&&S.expires>Date.now();
+function render(){document.body.classList.toggle("signed",!!S.wallet);$("#short").textContent=short(S.wallet);$("#hdrsub").style.display=subActive()?"inline-flex":"none";
+  $("#console").classList.toggle("live-on",subActive()||previewing);$("#lockpane").style.display=subActive()?"none":"";
+  const sb=$("#sidebuy");if(sb)sb.textContent=subActive()?`Active until ${new Date(S.expires).toISOString().slice(0,10)} · add 30 days`:S.wallet?"Subscribe with SOL":"Connect wallet to subscribe";
+  if(location.hash.startsWith("#/account"))renderAccount();}
+let previewing=false;
+$("#preview").onclick=()=>{previewing=!previewing;$("#preview").textContent=previewing?"Back to locked view":"Preview an example";render();if(previewing)toast("Illustrative example, not a live forecast");};
+
+/* ---------- compass with labelled parts ---------- */
+(()=>{const C=240;let s=`<circle cx="${C}" cy="${C}" r="232" fill="var(--s1)" stroke="var(--edge2)"/><circle cx="${C}" cy="${C}" r="176" fill="none" stroke="var(--edge)"/>`;
+ for(let a=0;a<360;a+=5){const big=a%30===0,r1=232-(big?22:10),rad=(a-90)*Math.PI/180;
+  s+=`<line x1="${C+r1*Math.cos(rad)}" y1="${C+r1*Math.sin(rad)}" x2="${C+226*Math.cos(rad)}" y2="${C+226*Math.sin(rad)}" stroke="${big?"var(--ink2)":"var(--muted)"}" stroke-width="${big?1.5:1}" opacity="${big?1:.5}"/>`;}
+ s+=`<path d="M ${C-150} ${C} A 150 150 0 0 1 ${C+150} ${C}" fill="none" stroke="var(--up)" stroke-width="10" opacity=".14"/><path d="M ${C+150} ${C} A 150 150 0 0 1 ${C-150} ${C}" fill="none" stroke="var(--down)" stroke-width="10" opacity=".14"/>
+  <text x="${C+28}" y="${C-96}" text-anchor="start" font-family="Red Hat Display" font-size="13" fill="var(--muted)">close above the mark</text>
+  <text x="${C+28}" y="${C+106}" text-anchor="start" font-family="Red Hat Display" font-size="13" fill="var(--muted)">close below the mark</text>
+  <text x="${C}" y="62" text-anchor="middle" font-family="Red Hat Display" font-size="22" font-weight="500" fill="var(--up)">UP</text>
+  <text x="${C}" y="436" text-anchor="middle" font-family="Red Hat Display" font-size="22" font-weight="500" fill="var(--down)">DOWN</text>
+  <text x="40" y="${C+5}" text-anchor="middle" font-family="Red Hat Mono" font-size="11" fill="var(--muted)">:45</text><text x="440" y="${C+5}" text-anchor="middle" font-family="Red Hat Mono" font-size="11" fill="var(--muted)">:15</text>
+  <path id="prog" fill="none" stroke="var(--acc)" stroke-width="3" stroke-linecap="round"/>
+  <g id="needle"><path d="M${C} 84 L${C+16} ${C} L${C} ${C+18} L${C-16} ${C} Z" fill="var(--acc)"/><path d="M${C} 396 L${C+16} ${C} L${C} ${C-18} L${C-16} ${C} Z" fill="var(--s3)"/></g>
+  <circle cx="${C}" cy="${C}" r="10" fill="var(--bg)" stroke="var(--brass)" stroke-width="2"/>`;
+ $("#comp").innerHTML=s;
+ const target=f.dir==="UP"?0:180,n=$("#needle"),t0=performance.now();
+ const swing=t=>{const x=(t-t0)/1000;n.style.setProperty("--deg",(target+140*Math.exp(-2.1*x)*Math.cos(6.2*x)).toFixed(2)+"deg");if(x<3)requestAnimationFrame(swing);else n.style.setProperty("--deg",target+"deg");};
+ matchMedia("(prefers-reduced-motion:reduce)").matches?n.style.setProperty("--deg",target+"deg"):requestAnimationFrame(swing);
+ // the outer amber arc = how much of the watch has passed (clock-like, from the top)
+ const prog=()=>{const k=Math.min(.9999,(now()-f.start)/PDQ.HOUR),a=k*2*Math.PI,r=238;const x=C+r*Math.sin(a),y=C-r*Math.cos(a);$("#prog").setAttribute("d",`M ${C} ${C-r} A ${r} ${r} 0 ${k>.5?1:0} 1 ${x.toFixed(1)} ${y.toFixed(1)}`);};
+ prog();PDQ.onTick(prog);})();
+
+const tick=()=>{const t=now(),px=PDQ.price(),d=px-f.ref;PDQ.roll($("#px"),px);$("#dl").textContent=fmt.signed(d);$("#dl").className="v num "+(d>=0?"up":"down");const [m,s]=fmt.mmss(f.end-t);$("#left").textContent=`${m}:${s}`;};
+tick();PDQ.onTick(tick);
+
+$("#strip").innerHTML=h.slice(0,12).reverse().map((r,i)=>`<div class="w" style="--d:${i}" title="${fmt.hm(r.start)} UTC · ${r.dir.toLowerCase()} · ${r.correct?"on course":"off course"}"><span class="t num">${fmt.hm(r.start)}</span><span class="f ${r.dir==="UP"?"up":"down"}">${icon(r.dir==="UP"?"up":"down",18)}</span><span class="o ${r.correct?"ok":"bad"}">${icon(r.correct?"check":"x",12)}</span></div>`).join("")+
+ `<div class="w now" style="--d:12"><span class="t num">${fmt.hm(f.start)}</span><span class="f up">${icon("up",18)}</span><span class="lbl">live</span></div><div class="w next" style="--d:13"><span class="t num">${fmt.hm(f.end)}</span><span class="f">${icon("minus",18)}</span><span class="lbl">next</span></div>`;
+PDQ.liveChart($("#trk"),{from:f.start-60*PDQ.MIN,targetTitle:"mark"});
+
+/* ---------- bridge: gauges with threshold zone, lamps, telegraph ---------- */
+const SC=[50,66];const ang=v=>-90+(Math.max(SC[0],Math.min(SC[1],v))-SC[0])/(SC[1]-SC[0])*180;
+const arc=(a1,a2,r)=>{const p=a=>[100+r*Math.sin(a*Math.PI/180),100-r*Math.cos(a*Math.PI/180)];const [x1,y1]=p(a1),[x2,y2]=p(a2);return `M ${x1.toFixed(1)} ${y1.toFixed(1)} A ${r} ${r} 0 ${a2-a1>180?1:0} 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`;};
+function gauge(el,{name,score,min,max,ens,i,small}){let t="";for(let v=SC[0];v<=SC[1];v+=2){const a=ang(v),big=v%4===2;const q=x=>[100+x*Math.sin(a*Math.PI/180),100-x*Math.cos(a*Math.PI/180)];const [x1,y1]=q(big?70:74),[x2,y2]=q(80);t+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--muted)" stroke-width="${big?1.5:1}" opacity="${big?1:.5}"/>`;}
+ const zone=min!=null?`<path d="${arc(ang(min),ang(max??SC[1]),84)}" fill="none" stroke="var(--zone)" stroke-width="10"/>`:"";
+ el.classList.toggle("sm",!!small);
+ el.innerHTML=`<svg viewBox="0 0 200 116">${zone}<path d="${arc(-90,90,80)}" fill="none" stroke="var(--s3)" stroke-width="2"/>${t}
+  ${!small?`<text x="22" y="114" font-family="Red Hat Mono" font-size="11" fill="var(--muted)">50</text><text x="178" y="114" text-anchor="end" font-family="Red Hat Mono" font-size="11" fill="var(--muted)">66</text>`:""}
+  <g class="nd" style="--a:${ang(score).toFixed(1)}deg;--d:${i}"><line x1="100" y1="100" x2="100" y2="${small?34:28}" stroke="${ens?"var(--acc)":"var(--ink)"}" stroke-width="${small?2.5:3}" stroke-linecap="round"/></g><circle cx="100" cy="100" r="${small?6:7}" fill="var(--brass)"/></svg>
+  <div class="nm ${small?"m":""}">${name}</div><div class="vl">${score.toFixed(1)}${min!=null&&!small?` <span class="lbl">zone ${min}–${max??"66"}</span>`:""}</div>`;}
+gauge($("#g-wide"),{name:"WIDE ensemble",score:p.ensembles[0].score,min:p.ensembles[0].min,max:p.ensembles[0].max,ens:1,i:0});
+gauge($("#g-nn"),{name:"NN ensemble",score:p.ensembles[1].score,min:p.ensembles[1].min,max:null,ens:1,i:1});
+$("#models").innerHTML=p.models.map(()=>`<div class="g"></div>`).join("");
+$$("#models .g").forEach((el,i)=>gauge(el,{name:p.models[i].id,score:p.models[i].score,i:i+2,small:1}));
+$("#lamps").innerHTML=[["Agreement","7 of 7 up","ok"],["Market chaos","19.6 calm","ok"],["Signal sanity","normal","ok"],["Hourly trend","down, countertrend","warn"]].map(l=>`<div class="lamp ${l[2]}"><i></i><span>${l[0]}</span><b>${l[1]}</b></div>`).join("");
+// engine-order telegraph: SKIP (left) · WAIT (top) · ENTRY (right)
+(()=>{const C=120;const seg=(a1,a2,col,label,la)=>{const p=a=>[C+92*Math.sin(a*Math.PI/180),C-92*Math.cos(a*Math.PI/180)];const [x1,y1]=p(a1),[x2,y2]=p(a2);const [lx,ly]=[C+70*Math.sin(la*Math.PI/180),C-70*Math.cos(la*Math.PI/180)];
+  return `<path d="M ${x1} ${y1} A 92 92 0 0 1 ${x2} ${y2}" fill="none" stroke="${col}" stroke-width="18"/><text x="${lx}" y="${ly+4}" text-anchor="middle" font-family="Red Hat Mono" font-size="12" fill="var(--ink2)">${label}</text>`;};
+ $("#tele").innerHTML=seg(-88,-31,"var(--s3)","SKIP",-60)+seg(-29,29,"var(--warn-bg)","WAIT",0)+seg(31,88,"var(--up-bg)","ENTRY",60)+
+  `<g class="hd" style="--t:0deg"><line x1="${C}" y1="${C}" x2="${C}" y2="${C-100}" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/><circle cx="${C}" cy="${C-100}" r="6" fill="var(--acc)"/></g><circle cx="${C}" cy="${C}" r="9" fill="var(--brass)"/>
+  <text x="${C}" y="146" text-anchor="middle" font-family="Red Hat Display" font-size="13" fill="var(--muted)">Order for this watch</text>`;
+ $(".tele .hd").style.setProperty("--t","0deg");$(".tele .hd").style.transform="";
+ // locked: handle rests at SKIP side; live: WAIT
+ const style=document.createElement("style");style.textContent=".tele .hd{transform:rotate(-60deg)} .live-on .tele .hd{transform:rotate(0deg)}";document.head.appendChild(style);})();
+
+/* ---------- trade calculator ---------- */
+const calc=()=>{const N=Math.max(0,+$("#nt").value.replace(/\D/g,"")||0),px=PDQ.price();const c1=2*N*(0.4/59781+0.00035),c2=2*N*(0.0006+0.0001);
+ $("#c1").textContent="$"+c1.toFixed(2);$("#c2").textContent="$"+c2.toFixed(2);$("#c3").textContent=N?`+$${(Math.min(c1,c2)/N*px).toFixed(0)} on BTC`:"—";};
+$("#nt").oninput=calc;$$("[data-n]").forEach(b=>b.onclick=()=>{$("#nt").value=b.dataset.n;calc();});calc();
+
+/* ---------- log ---------- */
+const n=h.slice(0,72),c=n.filter(r=>r.correct).length;$("#tally").textContent=`${n.length} watches · ${c} on course · 0 torn out`;
+$("#rows").innerHTML=n.slice(0,8).map((r,i)=>`<tr style="--d:${i}"><td class="num">${fmt.hm(r.start)}–${fmt.hm(r.start+PDQ.HOUR)}</td><td class="${r.dir==="UP"?"up":"down"}">${icon(r.dir==="UP"?"up":"down",14)} ${r.dir==="UP"?"Up":"Down"}</td><td class="r num hide-m">${fmt.usd(r.ref)}</td><td class="r num">${fmt.usd(r.close)}</td><td><span class="res ${r.correct?"up":"down"}">${icon(r.correct?"check":"x",14)}${r.correct?"On course":"Off course"}</span></td><td class="hide-m ink-line">${fmt.hm(r.start)}:04 · devnet demo</td></tr>`).join("");
+let a=0;PDQ.lineChart($("#cum"),[{data:n.slice().reverse().map(r=>({time:(r.start+PDQ.HOUR)/1000,value:a+=(r.correct?1:0)-.5})),color:"--series",zero:true,label:true}]);
+let done=false;new IntersectionObserver(es=>{if(es[0].isIntersecting&&!done){done=true;$("#book").classList.add("go");const s0=performance.now(),to=c/n.length*100;
+ const st=k=>{const x=Math.min(1,(k-s0)/1200),e=1-(1-x)**3;$("#hit").innerHTML=`${(to*e).toFixed(1)}<small>%</small>`;if(x<1)requestAnimationFrame(st);};requestAnimationFrame(st);}},{threshold:.3}).observe($("#log"));
+$("#copy").onclick=async()=>{try{await navigator.clipboard.writeText($("#snippet").innerText);toast("Copied")}catch(e){toast("Copy is blocked here")}};
+
+const base=f.start/1000,hs=window.H1.slice(-10).map(k=>({time:k[0]/1000,value:k[4]})),L0=hs.at(-1).value,pts=[0,1,2,3].map(i=>base+i*1200);
+PDQ.lineChart($("#cone"),[{data:hs,color:"--series"},{data:pts.map((t,i)=>({time:t,value:L0+i*55})),color:"--acc-data",dashed:true},{data:pts.map((t,i)=>({time:t,value:L0+i*55+i*i*90})),color:"--brass",width:1},{data:pts.map((t,i)=>({time:t,value:L0+i*55-i*i*90})),color:"--brass",width:1}],{rightPriceScale:{visible:false},crosshair:{mode:2}});
+$("#faq").innerHTML=PDQ.faq.filter((_,i)=>[1,2,3,4,5,7].includes(i)).map(q=>`<details><summary>${q[0]}${icon("chev")}</summary><p>${q[1]}</p></details>`).join("");
+
+/* ---------- wallet sign-in and checkout ---------- */
+const dlg=$("#dlg");$("#dx").onclick=()=>dlg.close();
+const open=(title,html)=>{$("#dt").textContent=title;$("#db").innerHTML=html;$("#db").querySelectorAll("[data-i]").forEach(e=>e.outerHTML=icon(e.dataset.i,+e.dataset.s||16));if(!dlg.open)dlg.showModal();};
+const B58="123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
+const b58=bytes=>{let x=BigInt("0x"+([...bytes].map(b=>b.toString(16).padStart(2,"0")).join("")||"0")),o="";while(x>0n){o=B58[Number(x%58n)]+o;x/=58n;}for(const b of bytes){if(b)break;o="1"+o;}return o;};
+const wallets=()=>[
+ {id:"phantom",name:"Phantom",col:"#AB9FF2",p:window.phantom?.solana},
+ {id:"solflare",name:"Solflare",col:"#FC7227",p:window.solflare},
+ {id:"backpack",name:"Backpack",col:"#E33E3F",p:window.backpack}];
+const siws=addr=>{const n=Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(16).padStart(2,"0")).join(""),t=new Date();
+ return `pdq.app wants you to sign in with your Solana account:\n${addr}\n\nSign in to PDQ. This request does not trigger a transaction or cost any fees.\n\nURI: https://pdq.app\nNetwork: solana:devnet\nNonce: ${n}\nIssued At: ${t.toISOString().slice(0,19)}Z`;};
+let afterSign=null;
+function connectFlow(then){afterSign=then||null;
+ open("Connect a wallet",`<div class="stepper"><i class="on"></i><i></i><i></i></div>
+  <p class="ink2" style="font-size:15px;margin-bottom:14px">Your wallet is your account. No email, no password.</p>
+  <div class="wl">${wallets().map(w=>`<button data-w="${w.id}"><span class="wi" style="background:${w.col}">${w.name[0]}</span>${w.name}<span class="st ${w.p?"ok":""}">${w.p?"Detected":"Not installed"}</span></button>`).join("")}
+  <button data-w="demo"><span class="wi" style="background:var(--s3);color:var(--ink)">D</span>Demo wallet<span class="st">for this mockup</span></button></div>
+  <p class="fine">Mobile: open pdq.app inside the Phantom or Solflare app browser.</p>`);
+ $$("#db [data-w]").forEach(b=>b.onclick=()=>pick(b.dataset.w));}
+async function pick(id){const w=wallets().find(x=>x.id===id);let addr,real=false;
+ if(w&&w.p){try{const r=await w.p.connect();addr=(r?.publicKey||w.p.publicKey).toString();real=true;}catch(e){toast("Connection rejected in the wallet");return;}}
+ else if(w){window.open({phantom:"https://phantom.com/download",solflare:"https://solflare.com/download",backpack:"https://backpack.app/download"}[id],"_blank");return;}
+ else addr=b58(crypto.getRandomValues(new Uint8Array(32)));
+ const msg=siws(addr);
+ open("Sign in",`<div class="stepper"><i class="on"></i><i class="on"></i><i></i></div>
+  <p class="ink2" style="font-size:15px">Confirm it's your wallet by signing this message.</p><div class="msg">${esc(msg)}</div>
+  <div class="kv"><span>Transaction</span><span>none</span></div><div class="kv"><span>Fee</span><span>0 SOL</span></div>
+  <button class="btn btn-acc" style="width:100%;margin-top:16px" id="sign">${real?"Sign in "+w.name:"Sign with demo wallet"}</button>`);
+ $("#sign").onclick=async()=>{let sig;
+  if(real){try{const r=await w.p.signMessage(new TextEncoder().encode(msg),"utf8");sig=b58(r.signature||r);}catch(e){toast("Signature rejected");return;}}
+  else sig=b58(crypto.getRandomValues(new Uint8Array(64)));
+  S={...S,wallet:addr,walletName:w?w.name:"Demo wallet",since:Date.now(),sig:sig.slice(0,12)};if(!S.payments)S.payments=[];save();
+  open("Signed in",`<div class="stepper"><i class="on"></i><i class="on"></i><i class="on"></i></div><div class="okc">${icon("check",24)}</div>
+   <p class="center" style="font-size:18px">${esc(short(addr))}</p><p class="center ink2" style="font-size:14px;margin-top:4px">Signature ${esc(sig.slice(0,10))}… verified. The app checks it on the server.</p>
+   <button class="btn btn-acc" style="width:100%;margin-top:18px" id="go">${afterSign?"Continue to payment":"Open my account"}</button>`);
+  $("#go").onclick=()=>{if(afterSign)afterSign();else{dlg.close();location.hash="#/account";}};};}
+function checkout(){if(!S.wallet)return connectFlow(checkout);
+ const sol=(10/PDQ.sol),exp=Date.now()+600e3;
+ open("Early Access · 30 days",`<div class="q"><span class="lbl">You pay</span><span class="big">${sol.toFixed(4)} SOL</span><span class="lbl">= $10.00 at ${PDQ.sol.toFixed(2)} USD per SOL · rate held for <span class="num" id="qt">10:00</span></span></div>
+  <div class="kv"><span>To</span><span class="num">PDQ treasury · D4y5…HjXZ</span></div><div class="kv"><span>Network fee</span><span class="num">≈ 0.000005 SOL</span></div>
+  <div class="kv"><span>Access</span><span>${subActive()?"+30 days to current":"30 days from payment"}</span></div><div class="kv"><span>Renewal</span><span>manual</span></div>
+  <button class="btn btn-acc" style="width:100%;margin-top:16px" id="pay">Pay with ${esc(S.walletName)}</button>
+  <p class="fine">Mockup: the payment is simulated. The app sends a real SOL transfer and verifies it on-chain before granting access. See <a href="#/refunds" style="text-decoration:underline">payments and refunds</a>.</p>`);
+ const qi=setInterval(()=>{const el=$("#qt");if(!el)return clearInterval(qi);const [m,s]=fmt.mmss(exp-Date.now());el.textContent=`${m}:${s}`;},1000);
+ $("#pay").onclick=()=>{clearInterval(qi);open("Confirming",`<div class="spin"></div><p class="center">Approve in your wallet</p><p class="center lbl" id="ps">Waiting for signature</p>`);
+  setTimeout(()=>{const ps=$("#ps");if(ps)ps.textContent="Confirming on Solana · checking amount, recipient, payer";},1300);
+  setTimeout(()=>{const sig=b58(crypto.getRandomValues(new Uint8Array(64)));const base=Math.max(Date.now(),S.expires||0);S.expires=base+30*86400e3;
+   S.payments=[{at:Date.now(),sol:+sol.toFixed(4),sig},...(S.payments||[])];save();
+   open("Early Access active",`<div class="okc">${icon("check",24)}</div><p class="center" style="font-size:18px">Active until ${new Date(S.expires).toISOString().slice(0,10)}</p>
+    <p class="center ink2" style="font-size:14px;margin-top:4px">The bridge is unlocked.</p><button class="btn btn-acc" style="width:100%;margin-top:18px" id="go2">Open the bridge</button>`);
+   $("#go2").onclick=()=>{dlg.close();location.hash="#/instruments";};},3200);};}
+$("#connect").onclick=()=>connectFlow();$$("[data-buy]").forEach(b=>b.onclick=checkout);
+$("#signout").onclick=()=>{S={};save();toast("Signed out");location.hash="#/";};
+
+function renderAccount(){if(!S.wallet){location.hash="#/";connectFlow();return;}
+ $("#a-wallet-name").textContent=S.walletName;$("#a-addr").textContent=short(S.wallet);$("#a-addr2").textContent=short(S.wallet);$("#a-since").textContent=new Date(S.since).toISOString().slice(0,16).replace("T"," ");
+ $("#a-win").textContent=`${fmt.hm(f.start)}–${fmt.hm(f.end)} UTC`;$("#a-ref").textContent=fmt.usd(f.ref);
+ if(subActive()){const left=Math.ceil((S.expires-Date.now())/86400e3);
+  $("#a-sub").innerHTML=`<div class="vh">Early Access <span class="tag ok">Active</span></div><div class="num" style="font-size:28px">${left} days left</div><div class="days"><i style="width:${Math.min(100,left/30*100)}%"></i></div><div class="lbl">until ${new Date(S.expires).toISOString().slice(0,10)} · manual renewal</div><button class="btn btn-line" style="margin-top:16px" data-buy2>Add 30 days · $10</button>`;}
+ else $("#a-sub").innerHTML=`<div class="vh">Early Access <span class="tag">Not active</span></div><p class="ink2">Unlock the bridge: every dial, lamp and order, each hour.</p><button class="btn btn-acc" style="margin-top:16px" data-buy2>Subscribe · $10 / 30 days</button>`;
+ $$("[data-buy2]").forEach(b=>b.onclick=checkout);
+ $("#a-pay").innerHTML=(S.payments||[]).length?S.payments.map(x=>`<tr><td class="num">${new Date(x.at).toISOString().slice(0,16).replace("T"," ")}</td><td class="r num">${x.sol} SOL</td><td class="hide-m ink-line">${esc(x.sig.slice(0,8))}…</td><td><span class="tag ok">Confirmed</span></td></tr>`).join(""):`<tr><td colspan="4"><div class="empty">No payments yet.</div></td></tr>`;}
+
+/* ---------- policies ---------- */
+const P={
+terms:["Terms of service",[["What PDQ is","PDQ publishes experimental, AI-generated forecasts of the direction of Bitcoin's price for each hour, and analytics behind them. It is an information service. It does not execute trades, hold funds or give personalised advice."],
+ ["Your account","Your account is your Solana wallet. You sign in by signing a message; this never moves funds. You are responsible for your wallet and its keys. We never ask for a seed phrase or private key."],
+ ["Early Access","Early Access is a paid service subscription for 30 days, paid once in SOL at the quoted rate. It does not renew automatically. It is not an investment, equity, token, revenue share or promise of returns, and it does not include future products such as PDQ Pro."],
+ ["Forecasts can be wrong","Forecasts are probabilistic. Past performance, including our public log, does not guarantee future results. You decide whether and how to trade."],
+ ["Acceptable use","Do not resell premium data, scrape the service at scale, attack it, or use it where it is unlawful. We may suspend access for abuse."],
+ ["Availability","We aim to publish every hour but cannot guarantee it. Missed or late hours are shown in the log. The service may change or stop."],
+ ["Liability","To the extent the law allows, PDQ is not liable for trading losses or indirect damages. Our total liability is limited to what you paid in the last 30 days."],
+ ["Changes","We may update these terms. The date at the top shows the version; material changes are announced on the site."]]],
+privacy:["Privacy policy",[["What we collect","Your public wallet address; signed sign-in messages and session data; payment transactions and their signatures; basic technical logs such as IP address and browser type for security and abuse prevention."],
+ ["What we don't collect","No name, email, phone or private keys. We never see your seed phrase."],
+ ["Public by design","Payments and forecast records live on Solana, a public blockchain. Anyone can see them, and we cannot delete them."],
+ ["Why we use it","To sign you in, check your subscription, verify payments, prevent fraud and keep the service running."],
+ ["Sharing","We use infrastructure providers such as hosting and Solana RPC services that process data on our behalf. We do not sell data."],
+ ["Retention","Session data is kept while active and up to 30 days after. Payment records are kept as required for accounting."],
+ ["Cookies and storage","One essential session cookie and your theme choice in local storage. No advertising trackers."],
+ ["Your rights","Depending on where you live, you may ask to access or delete off-chain data linked to your wallet."]]],
+risk:["Risk disclosure",[["Not advice","PDQ provides experimental forecasts and analytics, not personalised investment advice or a recommendation to trade."],
+ ["Leverage","Perpetual futures use leverage. You can lose your entire position, and losses can happen quickly."],
+ ["Costs","Fees, spreads, price impact, funding and borrow rates reduce or reverse results. A correct direction can still lose money after costs."],
+ ["Timing","A heading is published seconds after the hour starts. Prices move in that time; the entry you get is not the mark."],
+ ["Model risk","Models are trained on history. Markets change, and historical accuracy does not carry forward."],
+ ["Technology","Blockchains, RPC providers, wallets and venues can fail, delay or be attacked. Smart contracts and protocols carry their own risks."],
+ ["Your decision","Trade only with money you can afford to lose, and use your own limits and stops."]]],
+refunds:["Payments and refunds",[["Price","Early Access costs the SOL equivalent of $10 for 30 days, at a rate held for 10 minutes when you check out."],
+ ["How payment is verified","The server checks the transaction on Solana: network, recipient, amount, payer and a one-time reference. Access starts once it is confirmed."],
+ ["Renewal","Manual. Paying again adds 30 days to the current end date."],
+ ["Pending payments","If the network or our checks are slow, the payment shows as pending. Do not pay twice; it will be confirmed or flagged."],
+ ["Wrong amount or network","Underpaid, wrong-network or expired-quote payments do not grant access. Contact us with the transaction signature and we will review it."],
+ ["Refunds","If the service was unavailable for a substantial part of your period, or you were charged twice, we refund in SOL to the paying wallet. Market losses are not refundable."]]]};
+function renderLegal(k){const [title,items]=P[k];$("#legal").innerHTML=`<nav>${Object.entries(P).map(([id,v])=>`<a href="#/${id}" class="${id===k?"on":""}">${v[0]}</a>`).join("")}</nav>
+ <h1>${title}</h1><p class="meta">Version 0.1 · draft for the hackathon · 2 December 2026</p>
+ <div class="tbd">Draft. The operating entity, contact address and governing law will be added before real payments are enabled.</div>
+ ${items.map(([h3,t])=>`<h3>${h3}</h3><p>${t}</p>`).join("")}`;}
+
+/* ---------- routing: #/ home, #/section, #/account, #/terms … ---------- */
+function route(){const r=(location.hash||"#/").slice(2);const legal=P[r];
+ $("#v-home").classList.toggle("on",!legal&&r!=="account");$("#v-account").classList.toggle("on",r==="account");$("#v-legal").classList.toggle("on",!!legal);
+ if(legal){renderLegal(r);scrollTo(0,0);}else if(r==="account"){renderAccount();scrollTo(0,0);}else if(r){const el=document.getElementById(r);if(el)setTimeout(()=>el.scrollIntoView({behavior:"smooth"}),30);}else scrollTo(0,0);
+ requestAnimationFrame(PDQ.retheme);}
+addEventListener("hashchange",route);route();render();
+
+const ro=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");ro.unobserve(e.target);}}),{threshold:.12});$$(".rv").forEach(x=>ro.observe(x));
+$("#theme").onclick=()=>{const t=document.documentElement.dataset.theme==="dark"?"light":"dark";document.documentElement.dataset.theme=t;try{localStorage.setItem("pdq-theme",t)}catch(e){}requestAnimationFrame(PDQ.retheme);};
+}
+</script>
+</body>
+</html>
