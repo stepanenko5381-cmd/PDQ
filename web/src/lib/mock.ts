@@ -12,7 +12,7 @@ import { read, tx } from "./store";
 import type { Direction, ForecastEvent, ForecastRecord } from "./types";
 
 const H = 3_600_000, M15 = 15 * 60_000;
-export const DEMO_BUNDLE = "demo_rules_v4";
+export const DEMO_BUNDLE = "demo_rules_v5";
 
 export function forecastId(startMs: number) {
   const d = new Date(startMs).toISOString();
@@ -136,7 +136,10 @@ export async function ensureMock(hours = 72) {
       const id = forecastId(t);
       const prev = db.forecasts[id];
       db.forecasts[id] = { forecast_id: id, event: ev, revisions: [`${id}-CREATE`], received_at: new Date(t + 5000).toISOString(), source: "mock",
-        outcome: prev?.source === "mock" && prev.event.market.reference_price === ev.market.reference_price ? prev.outcome : undefined,
+        // Keep a known close, but re-score it against the new direction (the previous generator may have called the other side).
+        outcome: prev?.source === "mock" && prev.outcome?.close_price != null && prev.event.market.reference_price === ev.market.reference_price && ev.market.reference_price != null
+          ? { ...prev.outcome, status: prev.outcome.close_price === ev.market.reference_price ? "FLAT" : (prev.outcome.close_price > ev.market.reference_price) === (ev.prediction.direction === "UP") ? "CORRECT" : "INCORRECT" }
+          : undefined,
         proof: { status: "DEMO", network: "devnet", signature: null, account: null, published_at: null } } as ForecastRecord;
     }
     // M15: the 15-minute candle of the hour's first quarter must close in the forecast's direction from the reference price.
