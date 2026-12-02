@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDQ — mockup B · Ledger</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* B · Ledger — palette PM: white base, one blue accent (darkened for 4.5:1), pink only inside data. */
+:root{
+  --bg:#FCFFFF; --s1:#F4F7F8; --s2:#EBEFF1; --edge:#DDE3E6; --edge2:#C9D1D5;
+  --ink:#0F1A20; --ink2:#3E4B53; --muted:#5E6B73;
+  --acc:#04739B; --acc-ink:#FFFFFF; --acc-text:#04739B;
+  --up:#1E7A4E; --acc-data:#04739B; --down:#B2453B; --wait:#8A6414;
+  --grid:#E6EBEE; --band:rgba(5,147,198,.08); --line-series:#0F1A20; --data2:#DB3996;
+  --font:"IBM Plex Sans",ui-sans-serif,system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
+  --ease:cubic-bezier(.2,0,0,1);
+}
+*{box-sizing:border-box;margin:0}
+html{background:var(--bg);color:var(--ink);font:400 15px/24px var(--font);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+.num,.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.ic{flex:none;vertical-align:-3px}
+.wrap{max-width:1280px;margin:0 auto;padding:0 40px}
+.muted{color:var(--muted)} .ink2{color:var(--ink2)} .small{font-size:13px;line-height:20px}
+h1{font-size:56px;line-height:64px;font-weight:500;letter-spacing:-.025em}
+h2{font-size:32px;line-height:40px;font-weight:500;letter-spacing:-.015em}
+h3{font-size:16px;line-height:24px;font-weight:500}
+
+header{position:sticky;top:0;z-index:10;background:rgba(252,255,255,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--edge)}
+.hdr{height:60px;display:flex;align-items:center;gap:40px}
+.logo{font-weight:500;font-size:17px}
+nav{display:flex;gap:28px;color:var(--ink2)} nav a:hover{color:var(--ink)}
+.hdr .right{margin-left:auto;display:flex;gap:20px;align-items:center}
+.net{font-size:13px;color:var(--muted)}
+
+.btn{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 20px;border-radius:4px;font:500 15px/1 var(--font);border:1px solid transparent;cursor:pointer;transition:background .2s var(--ease)}
+.btn-acc{background:var(--acc);color:var(--acc-ink)} .btn-acc:hover{background:#035F80}
+.btn-line{background:transparent;border-color:var(--ink);color:var(--ink)} .btn-line:hover{background:var(--s1)}
+.btn-sm{height:36px;padding:0 14px;font-size:14px}
+.link{color:var(--acc-text);display:inline-flex;gap:4px;align-items:center;border-bottom:1px solid transparent} .link:hover{border-bottom-color:currentColor}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.tag{white-space:nowrap;display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 8px;border:1px solid var(--edge2);border-radius:4px;font-size:12px;line-height:1;color:var(--ink2)}
+.up{color:var(--up)} .down{color:var(--down)} .wait{color:var(--wait)}
+
+/* ledger rows: label gutter + content */
+.sec{display:grid;grid-template-columns:200px 1fr;gap:40px;padding:72px 0;border-top:1px solid var(--ink)}
+.sec>*{min-width:0}
+.sec>.idx{font-size:13px;line-height:20px;color:var(--muted)}
+.sec>.idx b{display:block;font-weight:500;color:var(--ink);font-size:13px}
+.sec-title{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-bottom:32px;align-items:end}
+
+/* hero */
+.hero{display:grid;grid-template-columns:7fr 5fr;gap:56px;align-items:end;padding:64px 0 48px}
+.hero .eyebrow{color:var(--muted);margin-bottom:20px}
+.hero p.lead{font-size:17px;line-height:28px;color:var(--ink2);margin-bottom:24px}
+.hero .meta{display:flex;gap:24px;margin-top:24px;font-size:13px;color:var(--ink2)}
+.hero .meta span{display:flex;gap:8px;align-items:center}
+.dot{width:8px;height:8px;border-radius:4px;background:var(--up);display:inline-block}
+.dot.grey{background:var(--edge2)}
+
+/* current record */
+.record{border-top:1px solid var(--ink);padding-top:24px}
+.statement{display:flex;align-items:baseline;gap:24px;flex-wrap:wrap;padding-bottom:24px;border-bottom:1px solid var(--edge)}
+.statement .w{font-size:20px;color:var(--ink2)}
+.statement .d{font-size:56px;line-height:64px;font-weight:500;display:flex;align-items:center;gap:12px}
+.statement .d svg{width:40px;height:40px;stroke-width:1.25}
+.statement .s{font-size:20px;line-height:28px;color:var(--ink2)}
+.statement .tag{margin-left:auto;align-self:center}
+.rec-body{display:grid;grid-template-columns:1fr 360px;gap:40px;padding-top:24px}
+.figs{display:grid;grid-template-columns:repeat(3,auto);justify-content:start;gap:40px;margin-bottom:16px}
+.figs .k{font-size:13px;color:var(--muted)} .figs .v{font-size:20px;line-height:28px}
+.receipt{background:var(--s1);border:1px solid var(--edge);border-radius:4px;padding:20px 24px;font-size:13px;line-height:20px}
+.receipt h3{font-size:15px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
+.receipt dl{display:grid;grid-template-columns:120px 1fr;row-gap:8px}
+.receipt dt{color:var(--muted)} .receipt dd{font-family:var(--mono);word-break:break-all}
+.receipt .note{margin-top:16px;padding-top:12px;border-top:1px dashed var(--edge2);color:var(--muted)}
+
+/* breakdown table */
+table{width:100%;border-collapse:collapse}
+.perf>*,.rec-body>*{min-width:0}
+th{font-weight:400;color:var(--muted);font-size:13px;text-align:left;padding:8px 12px;border-bottom:1px solid var(--ink)}
+td{padding:0 12px;height:44px;border-bottom:1px solid var(--edge);white-space:nowrap}
+.r{text-align:right}
+tr.grp td{height:36px;background:var(--s1);color:var(--muted);font-size:13px}
+.locked .val{display:none} .lk{display:none;color:var(--muted);align-items:center;gap:6px;font-size:13px} .locked .lk{display:inline-flex}
+.mode{display:flex;gap:24px;margin-bottom:16px;font-size:14px}
+.mode button{background:none;border:0;padding:0 0 4px;font:inherit;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent}
+.mode button[aria-pressed=true]{color:var(--ink);border-bottom-color:var(--ink)}
+.demo-note{display:none;color:var(--wait);font-size:13px} .unlocked .demo-note{display:inline}
+.decision{display:grid;grid-template-columns:200px 1fr auto;gap:24px;align-items:center;padding:20px 12px;border-bottom:1px solid var(--edge)}
+.checkout{display:grid;grid-template-columns:auto 1fr auto;gap:40px;align-items:center;margin-top:32px;padding:24px 28px;border:1px solid var(--ink);border-radius:4px}
+.checkout .p{font-size:40px;line-height:48px;font-weight:500}
+.checkout ul{list-style:none;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:4px 24px;color:var(--ink2);font-size:14px}
+.checkout li{display:flex;gap:8px}
+.checkout .fine{font-size:12px;color:var(--muted);margin-top:8px;text-align:right}
+
+/* performance */
+.summary{font-size:24px;line-height:36px;max-width:820px;margin-bottom:8px}
+.summary .num{font-size:22px}
+.perf{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:32px}
+.chart-box h3{font-size:14px;font-weight:500;margin-bottom:12px}
+
+/* markets */
+.cmp td:first-child{color:var(--ink2)} .cmp th:not(:first-child),.cmp td:not(:first-child){text-align:right}
+
+/* why */
+.why{display:grid;grid-template-columns:1fr 1fr;gap:32px 40px;counter-reset:w}
+.why div{border-top:1px solid var(--edge);padding-top:16px}
+.why h3{margin-bottom:8px} .why p{color:var(--ink2)}
+.why .n{font-family:var(--mono);font-size:13px;color:var(--muted);display:block;margin-bottom:8px}
+.closing{margin-top:40px;font-size:22px;line-height:32px;max-width:820px}
+
+/* research / pro / roadmap */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:40px}
+.two p{color:var(--ink2)}
+.caps{list-style:none;padding:0;margin-top:20px} .caps li{padding:10px 0;border-bottom:1px solid var(--edge);display:flex;justify-content:space-between;gap:16px} .caps li span:last-child{color:var(--muted);text-align:right}
+.timeline{list-style:none;padding:0;margin-top:48px;border-left:1px solid var(--edge2)}
+.timeline li{position:relative;padding:0 0 24px 28px;display:grid;grid-template-columns:140px 1fr;gap:16px}
+.timeline li::before{content:"";position:absolute;left:-5px;top:7px;width:9px;height:9px;border-radius:5px;background:var(--bg);border:1px solid var(--edge2)}
+.timeline li.done::before{background:var(--ink);border-color:var(--ink)} .timeline li.now::before{background:var(--acc);border-color:var(--acc)}
+.timeline .st{font-size:13px;color:var(--muted)} .timeline p{color:var(--ink2)}
+figure{margin-top:24px;border:1px solid var(--edge);border-radius:4px;padding:16px} figcaption{font-size:12px;color:var(--muted);margin-top:8px}
+
+.mission{text-align:center;padding:96px 0;border-top:1px solid var(--ink)}
+.mission h2{max-width:840px;margin:0 auto 16px} .mission p{color:var(--ink2);max-width:640px;margin:0 auto 32px}
+.mission .fine{font-size:12px;color:var(--muted);margin-top:16px}
+
+.faq{display:grid;grid-template-columns:1fr 1fr;gap:0 40px}
+details{border-bottom:1px solid var(--edge)} summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:16px 0;gap:16px}
+summary::-webkit-details-marker{display:none} details[open] summary .ic{transform:rotate(90deg)} summary .ic{transition:transform .2s var(--ease)}
+details p{color:var(--ink2);padding-bottom:16px}
+.risk{margin-top:40px;font-size:13px;line-height:20px;color:var(--muted);max-width:900px}
+
+footer{border-top:1px solid var(--ink);padding:32px 0 56px;font-size:13px;color:var(--muted)}
+.foot{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap} .foot nav{gap:20px;flex-wrap:wrap;color:var(--muted)}
+.mock-badge{position:fixed;right:16px;bottom:16px;z-index:20;background:var(--ink);color:#fff;border-radius:4px;padding:6px 10px;font-size:12px}
+
+@media (max-width:1100px){.sec{grid-template-columns:1fr;gap:16px}.hero,.rec-body,.perf,.two{grid-template-columns:1fr}.checkout{grid-template-columns:1fr;gap:16px}.checkout .fine{text-align:left}}
+@media (max-width:720px){
+  .wrap{padding:0 16px} nav.main-nav,.net{display:none} body{font-size:15px}
+  h1{font-size:36px;line-height:44px} h2{font-size:26px;line-height:34px}
+  .hero{padding:32px 0 32px;gap:16px} .hero .meta{display:none}
+  .statement{gap:8px 16px} .statement .d{font-size:40px;line-height:48px} .statement .tag{margin-left:0}
+  .figs{grid-template-columns:1fr 1fr;gap:16px}
+  .sec{padding:48px 0} .sec-title,.why,.faq{grid-template-columns:1fr;gap:16px}
+  .hide-m{display:none} td,th{padding:0 6px;font-size:13px} .cmp td,.cmp th{white-space:normal;padding:8px 6px;height:auto} .decision{grid-template-columns:1fr;gap:8px}
+  .checkout ul{grid-template-columns:1fr} .timeline li{grid-template-columns:1fr;gap:0}
+  .summary{font-size:20px;line-height:30px}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap hdr">
+  <a class="logo" href="#home">PDQ</a>
+  <nav class="main-nav"><a href="#forecast">Live forecast</a><a href="#performance">Performance</a><a href="#markets">Markets</a><a href="#roadmap">Roadmap</a></nav>
+  <div class="right"><span class="net">Solana Devnet</span><button class="btn btn-line btn-sm">Connect wallet</button></div>
+</div></header>
+
+<main class="wrap">
+  <div class="hero" id="home">
+    <div><p class="eyebrow small">Early-stage AI research · Built for Solana perps</p><h1>Beyond direction. Predicting the next move.</h1></div>
+    <div><p class="lead">AI forecasting for Bitcoin perpetual futures. One hourly direction forecast, recorded on Solana before the hour closes, scored in public.</p>
+      <a class="btn btn-acc" href="#intelligence">See the full signal</a>
+      <div class="meta"><span><i class="dot"></i>Direction intelligence · available today</span><span><i class="dot grey"></i>Price and range · in development</span></div></div>
+  </div>
+
+  <div class="record" id="forecast">
+    <div class="statement">
+      <span class="w num" id="w"></span>
+      <span class="d up"><span data-i="up"></span>Up</span>
+      <span class="s">BTC is forecast to close the hour above <span class="num" id="ref"></span></span>
+      <span class="tag">Demo forecast</span>
+    </div>
+    <div class="rec-body">
+      <div>
+        <div class="figs">
+          <div><div class="k">Current price · BTC on Solana</div><div class="v num" id="price"></div></div>
+          <div><div class="k">Change since window open</div><div class="v num" id="chg"></div></div>
+          <div><div class="k">Next forecast in</div><div class="v num" id="next"></div></div>
+        </div>
+        <div id="chart" style="height:260px"></div>
+        <p class="small muted" style="margin-top:8px">Hourly candles of BTC traded on Solana (Orca cbBTC/USDC, data GeckoTerminal). Dashed line: reference price. Small arrows: past forecasts; highlighted arrow: current forecast.</p>
+      </div>
+      <aside class="receipt" aria-label="Proof of prediction">
+        <h3>Proof of prediction <span class="tag">Demo · Devnet</span></h3>
+        <dl>
+          <dt>Forecast ID</dt><dd id="fid"></dd>
+          <dt>Window</dt><dd id="win2"></dd>
+          <dt>Direction</dt><dd>UP</dd>
+          <dt>Published</dt><dd id="pub"></dd>
+          <dt>Publisher</dt><dd>set at mainnet launch</dd>
+          <dt>Transaction</dt><dd>—</dd>
+        </dl>
+        <p class="note">On-chain verification covers the public direction and its publication time. It does not verify model internals, premium analytics or profitability.</p>
+      </aside>
+    </div>
+  </div>
+
+  <section class="sec" id="intelligence">
+    <div class="idx"><b>Early Access</b>Full signal</div>
+    <div>
+      <div class="sec-title"><h2>See the full signal</h2><p class="ink2">Direction is the first line. Below it: seven model scores, two ensembles, thresholds, market filters and the entry decision for the current hour.</p></div>
+      <div class="mode" role="group" aria-label="Table view"><button aria-pressed="true" data-mode="locked">Live, locked</button><button aria-pressed="false" data-mode="unlocked">Preview an example</button><span class="demo-note">Illustrative example — not a live forecast</span></div>
+      <div id="bd" class="locked"></div>
+      <div class="checkout" id="checkout">
+        <div><div class="p num">$10</div><div class="small muted">30 days · paid in SOL · ≈ <span class="num" id="sol"></span> SOL</div></div>
+        <ul><li><span data-i="check"></span>Seven model scores and votes</li><li><span data-i="check"></span>Ensembles with thresholds</li><li><span data-i="check"></span>Trend, chaos and sanity filters</li><li><span data-i="check"></span>Entry decision with M15 check</li></ul>
+        <div><button class="btn btn-acc">Connect wallet to subscribe</button><p class="fine">Manual renewal · No custody of funds</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="performance">
+    <div class="idx"><b>Performance</b>Every forecast</div>
+    <div>
+      <p class="summary" id="sum"></p>
+      <p class="small muted">Demo data: directions are illustrative, closes are real BTC candles from Solana. Direction accuracy is not trading profitability; samples this small are not statistically meaningful.</p>
+      <div class="perf">
+        <div><table><thead><tr><th>Window, UTC</th><th>Forecast</th><th class="r hide-m">Close vs ref.</th><th>Result</th><th class="hide-m">Proof</th></tr></thead><tbody id="hist"></tbody></table></div>
+        <div class="chart-box"><h3>Correct forecasts above the 50% reference, cumulative</h3><div id="cum" style="height:240px"></div>
+          <p class="small muted" style="margin-top:8px">Each resolved hour adds 1 if correct, minus 0.5. The 50% line is a simple reference, not a measure of profitability.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="markets">
+    <div class="idx"><b>Markets</b>Solana perps</div>
+    <div>
+      <div class="sec-title"><h2>The forecast next to real execution conditions</h2><p class="ink2">Two Solana-native perpetual venues, side by side. A field a venue does not provide stays empty.</p></div>
+      <table class="cmp"><thead><tr><th>BTC-PERP · sample</th><th>Phoenix</th><th>Jupiter Perps</th></tr></thead><tbody>
+        <tr><td>Price type</td><td>Mark</td><td>Oracle</td></tr>
+        <tr><td>Price, USD</td><td class="num">59,741.20</td><td class="num">59,733.85</td></tr>
+        <tr><td>Spread</td><td class="num">0.8 bps</td><td class="muted">—</td></tr>
+        <tr><td>Funding or borrow, 1h</td><td class="num">+0.0012%</td><td class="num">0.0021%</td></tr>
+        <tr><td>Entry cost, $10k long</td><td class="num">$4.10</td><td class="num">$7.00</td></tr>
+        <tr><td>Updated, UTC</td><td class="num">09:07:10</td><td class="num">09:07:08</td></tr>
+        <tr><td></td><td><a class="link" href="#">Open market <span data-i="ext"></span></a></td><td><a class="link" href="#">Open market <span data-i="ext"></span></a></td></tr>
+      </tbody></table>
+      <p class="small muted" style="margin-top:16px">Entry cost assumes an immediate market order and excludes funding. This is information, not an order: PDQ does not trade for you.</p>
+    </div>
+  </section>
+
+  <section class="sec" id="why-solana">
+    <div class="idx"><b>Why Solana</b>Infrastructure</div>
+    <div>
+      <div class="why">
+        <div><span class="n">01</span><h3>Verifiable predictions</h3><p>Each public forecast is recorded on Solana. Anyone can check what was published and when, without trusting our database.</p></div>
+        <div><span class="n">02</span><h3>Speed and cost</h3><p>Fast, low-cost transactions make a record every hour practical.</p></div>
+        <div><span class="n">03</span><h3>Native perps markets</h3><p>Forecasts sit next to Solana perpetual venues and their real execution costs.</p></div>
+        <div><span class="n">04</span><h3>Open forecast feed</h3><p>A public feed that trading apps, bots and agents can read.</p></div>
+      </div>
+      <p class="closing">Solana is more than our payment network. It is the verification, distribution and market integration layer of our forecasting.</p>
+    </div>
+  </section>
+
+  <section class="sec" id="research">
+    <div class="idx"><b>Research</b>What comes next</div>
+    <div>
+      <div class="two">
+        <div><h2 style="margin-bottom:16px">From direction to full price intelligence</h2><p>PDQ has a working Bitcoin direction engine. The next goal is to forecast how far the price may move, where it may close and within what range it may trade.</p>
+          <ul class="caps"><li><span>Market features</span><span>Spot and perp candles, regime</span></li><li><span>Probability modeling</span><span>Calibrated scores</span></li><li><span>Expected close</span><span>Hourly close estimate</span></li><li><span>Magnitude and range</span><span>Size and bounds of the move</span></li><li><span>Robust validation</span><span>Walk-forward, baselines</span></li></ul></div>
+        <div id="pro"><span class="tag">In development</span><h2 style="margin:12px 0 16px">PDQ Pro, beyond up and down</h2><p>A separate, higher-priced tier for perpetual futures traders: expected close, movement magnitude, potential range and uncertainty. Pricing and availability follow validation.</p>
+          <figure><div id="pro-illus" style="height:150px"></div><figcaption>Illustration of planned PDQ Pro capabilities — not a live prediction</figcaption></figure></div>
+      </div>
+      <ol class="timeline" id="roadmap">
+        <li class="done"><span class="st">01 · Live</span><div><h3>Direction intelligence</h3><p>Hourly BTC direction, model ensembles, signal filters</p></div></li>
+        <li class="now"><span class="st">02 · Hackathon</span><div><h3>Solana integration and Early Access</h3><p>On-chain records, wallet access, SOL payments, perps market data</p></div></li>
+        <li><span class="st">03 · Research</span><div><h3>Price prediction engine</h3><p>Expected close and movement magnitude</p></div></li>
+        <li><span class="st">04 · Planned</span><div><h3>Range and volatility</h3><p>Upper and lower bounds with uncertainty</p></div></li>
+        <li><span class="st">05 · Planned</span><div><h3>PDQ Pro launch</h3><p>Price forecasting product for perps traders</p></div></li>
+        <li><span class="st">06 · Vision</span><div><h3>Forecast infrastructure</h3><p>APIs, more venues, assets and horizons</p></div></li>
+      </ol>
+    </div>
+  </section>
+
+  <div class="mission" id="early-access">
+    <h2>Access the technology of today. Help build the technology of tomorrow.</h2>
+    <p>Every Early Access subscription funds research, compute, market data and the development of PDQ Pro. $10 in SOL gives you 30 days of the full hourly signal.</p>
+    <a class="btn btn-acc" href="#checkout">Join Early Access — $10 / 30 days</a>
+    <p class="fine">A service subscription, not an investment, equity purchase or promise of financial returns.</p>
+  </div>
+
+  <section class="sec" id="faq">
+    <div class="idx"><b>Questions</b>Risk disclosure</div>
+    <div><div class="faq" id="faq-list"></div>
+      <p class="risk">PDQ provides experimental market forecasts and analytical information, not personalized investment advice or guaranteed trading outcomes. Cryptocurrency and leveraged perpetual futures trading involve substantial risk, including the loss of your entire position.</p></div>
+  </section>
+</main>
+<footer><div class="wrap foot"><span>PDQ — AI forecasting infrastructure for decentralized perpetual markets</span><nav><a href="#">Methodology</a><a href="#">Public feed</a><a href="#">Terms</a><a href="#">Privacy</a><a href="#">Risk disclosure</a><a href="#">Publisher address</a></nav></div></footer>
+<div class="mock-badge">Mockup B · Ledger</div>
+
+<script src="lwc.js"></script><script src="data.js"></script><script src="core.js"></script>
+<script>
+const {forecast:f,premium:p,history:h,stats:st,fmt}=PDQ, $=s=>document.querySelector(s);
+document.querySelectorAll("[data-i]").forEach(e=>e.outerHTML=icon(e.dataset.i));
+$("#w").textContent=`${fmt.hm(f.start)}–${fmt.hm(f.end)} UTC`; $("#ref").textContent=fmt.usd(f.ref);
+$("#price").textContent=fmt.usd(f.price); const d=f.price-f.ref; $("#chg").textContent=`${fmt.signed(d)} · ${fmt.signed(d/f.ref*100,3)}%`;
+$("#next").textContent=`${Math.floor(f.nextIn/60e3)}m ${String(Math.floor(f.nextIn/1e3)%60).padStart(2,"0")}s`;
+$("#fid").textContent=f.id; $("#win2").textContent=`${fmt.date(f.start)} ${fmt.hm(f.start)}–${fmt.hm(f.end)}`;
+$("#pub").textContent=new Date(f.generated).toISOString().slice(0,19).replace("T"," ");
+$("#sol").textContent=(10/PDQ.sol).toFixed(4);
+PDQ.chart($("#chart"),{hours:24});
+
+const L=t=>`<span class="val">${t}</span><span class="lk">${icon("lock")}<span class="hide-m">Locked</span></span>`;
+$("#bd").innerHTML=`<table><thead><tr><th>Signal</th><th class="hide-m">Group</th><th>Direction</th><th class="r">Score</th><th class="r hide-m">Threshold</th><th>Status</th></tr></thead><tbody>
+<tr class="grp"><td colspan="6">Ensembles</td></tr>
+${p.ensembles.map(e=>`<tr><td>${e.name}</td><td class="hide-m muted">${e.votes} up</td><td>${L('<span class="up">Up</span>')}</td><td class="r num">${L(e.score.toFixed(1))}</td><td class="r num hide-m">${L(e.max?`${e.min}–${e.max}`:`≥ ${e.min}`)}</td><td>${L("Passed")}</td></tr>`).join("")}
+<tr class="grp"><td colspan="6">Models</td></tr>
+${p.models.map(m=>`<tr><td class="mono" style="font-size:13px">${m.id}</td><td class="hide-m muted">${m.group}</td><td>${L('<span class="up">Up</span>')}</td><td class="r num">${L(m.score.toFixed(1))}</td><td class="r hide-m muted">—</td><td class="muted">—</td></tr>`).join("")}
+<tr class="grp"><td colspan="6">Market filters</td></tr>
+${p.filters.slice(3).map(x=>`<tr><td>${x[0]}</td><td class="hide-m muted">Market</td><td class="muted">—</td><td class="r num">${L(x[1])}</td><td class="r hide-m muted">—</td><td>${L(x[2]?"Passed":'<span class="wait">Flag</span>')}</td></tr>`).join("")}
+</tbody></table>
+<div class="decision"><h3>Entry decision</h3><p class="ink2">${L(p.decision.reason)}</p><span>${L('<span class="tag wait">Wait 15m · check '+fmt.hm(p.decision.review)+' UTC</span>')}</span></div>`;
+document.querySelectorAll(".mode button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".mode button").forEach(x=>x.setAttribute("aria-pressed",x===b));$("#bd").className=b.dataset.mode;$(".mode").classList.toggle("unlocked",b.dataset.mode==="unlocked");});
+
+$("#sum").innerHTML=`<span class="num">${st.correct}</span> of <span class="num">${st.resolved}</span> resolved forecasts were correct in the last 24 hours, <span class="num">${fmt.pct(st.acc*100)}</span>. Verified on-chain: none yet, publishing starts at launch.`;
+$("#hist").innerHTML=h.slice(0,10).map(r=>`<tr><td class="num">${fmt.hm(r.start)}–${fmt.hm(r.start+3600e3)}</td><td class="${r.dir==="UP"?"up":"down"}">${icon(r.dir==="UP"?"up":"down")} ${r.dir==="UP"?"Up":"Down"}</td><td class="r num hide-m">${fmt.signed(r.close-r.ref,0)}</td><td class="${r.correct?"up":"down"}">${r.correct?"Correct":"Incorrect"}</td><td class="hide-m"><span class="tag">Demo</span></td></tr>`).join("");
+
+(()=>{const seq=h.slice().reverse();let acc=0;const data=seq.map(r=>({time:(r.start+3600e3)/1000,value:acc+=(r.correct?1:0)-0.5}));
+ PDQ.lineChart($("#cum"),[{data,color:"--data2",zero:true,format:{type:"price",precision:1,minMove:0.5}}]);})();
+
+(()=>{const H=PDQ.H, base=PDQ.forecast.start/1000, hist=window.SOLBTC.slice(-12).map(k=>({time:k[0]/1000,value:k[4]})), last=hist.at(-1).value, t1=base+3600;
+ PDQ.lineChart(document.querySelector("#pro-illus"),[
+  {data:hist,color:"--ink2",label:false},
+  {data:[{time:base,value:last},{time:t1,value:last+180}],color:"--acc-data",dashed:true,title:"expected close",label:false},
+  {data:[{time:base,value:last},{time:t1,value:last+520}],color:"--edge2",dashed:true,width:1,title:"upper",label:false},
+  {data:[{time:base,value:last},{time:t1,value:last-260}],color:"--edge2",dashed:true,width:1,title:"lower",label:false}],
+  {chart:{rightPriceScale:{visible:false},leftPriceScale:{visible:false},crosshair:{mode:2}}});})();
+
+const faq=[["What is PDQ?","An AI research project developing Bitcoin forecasting for perpetual futures markets. Today it provides hourly direction forecasts and model analytics."],["What does Early Access include?","Thirty days of model scores, ensemble signals, thresholds, market filters and entry confirmation, subject to service availability."],["What is verified on Solana?","The public direction forecast, its time window and its publication record. Premium analytics, model internals and trading outcomes are not covered."],["Why do some forecasts show wait or skip?","A model can predict a direction without meeting the configured entry conditions. Some signals need confirmation in the first 15 minutes; others are filtered out."],["Does PDQ place trades for me?","No. PDQ provides information. You remain responsible for trading decisions on external venues."],["How do I pay?","Connect a Solana wallet and confirm a one-time payment in SOL equal to $10 at the quoted rate. Access lasts 30 days with no automatic renewal."],["Will my subscription include PDQ Pro?","No automatic upgrade is promised. PDQ Pro is a separate tier still in research."],["Are forecasts guaranteed to be correct?","No. Forecasts are probabilistic and can be wrong. Past results do not guarantee future results."]];
+$("#faq-list").innerHTML=faq.map(q=>`<details><summary>${q[0]}${icon("chev")}</summary><p>${q[1]}</p></details>`).join("");
+</script>
+</body>
+</html>
