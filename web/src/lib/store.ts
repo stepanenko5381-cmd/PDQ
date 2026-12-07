@@ -13,6 +13,9 @@ export interface Quote {
 }
 export interface Payment { signature: string; quote_id: string; wallet: string; lamports: number; verified_at: string }
 export interface Subscription { wallet: string; expires_at: string; updated_at: string }
+/** What the ingest endpoint saw last: enough to debug the engine connection, never a body, header or address. */
+export interface IngestAttempt { at: string; status: number; result: string; event_type?: string; event_id?: string; forecast_id?: string }
+export interface IngestLog { accepted: number; duplicates: number; tests?: number; rejected: number; since: string; last_accepted?: IngestAttempt; last_rejected?: IngestAttempt; recent: IngestAttempt[] }
 
 interface DB {
   forecasts: Record<string, ForecastRecord>;
@@ -21,6 +24,7 @@ interface DB {
   payments: Record<string, Payment>;
   subscriptions: Record<string, Subscription>;
   context?: Record<string, Snapshot>;
+  ingest?: IngestLog;
 }
 
 const empty = (): DB => ({ forecasts: {}, nonces: {}, quotes: {}, payments: {}, subscriptions: {} });

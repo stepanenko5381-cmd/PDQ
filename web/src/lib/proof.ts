@@ -16,3 +16,8 @@ export function proofState(r: ForecastRecord): ProofState {
   return "UNVERIFIED";
 }
 
+
+/** A forecast must reach the site within this many ms of the hour's start to count in accuracy.
+ *  Later than that, part of the hour is already visible, so it is shown as late and left out of every score. */
+export const PUBLISH_GRACE_MS = 120_000;
+export const publishedOnTime = (r: ForecastRecord) => Date.parse(r.received_at) - Date.parse(r.event.timestamps.period_start) <= PUBLISH_GRACE_MS;

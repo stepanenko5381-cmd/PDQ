@@ -115,8 +115,9 @@ function buildEvent(startMs: number, c: Kline[], reference: number | null): Fore
 /** Ensure demo slots exist for the last `hours` hours, and run due M15 checks. No-op while the engine is live. */
 export async function ensureMock(hours = 72) {
   const now = Date.now();
-  const engineLive = read(db => Object.values(db.forecasts).some(r => r.source === "engine" && now - Date.parse(r.received_at) < 2 * H));
-  if (engineLive) return;
+  // Once the engine has published anything, the demo stops for good: an engine gap is shown as a missed hour, never filled.
+  const engineSeen = read(db => Object.values(db.forecasts).some(r => r.source === "engine"));
+  if (engineSeen) return;
   const cur = Math.floor(now / H) * H, first = cur - (hours - 1) * H;
 
   // Rebuild only what is missing or was made by an older demo generator.
@@ -130,6 +131,8 @@ export async function ensureMock(hours = 72) {
   const m15At = new Map(m15.map(k => [k.openTime, k]));
 
   tx(db => {
+    // Drop demo records from older generators outside the window (they would otherwise linger in the history).
+    for (const [id, r] of Object.entries(db.forecasts)) if (r.source === "mock" && r.event.system.model_bundle_id !== DEMO_BUNDLE && Date.parse(r.event.timestamps.period_start) < first) delete db.forecasts[id];
     for (const t of todo) {
       const ev = buildEvent(t, h1.filter(k => k.closeTime < t), openAt.get(t) ?? null);
       if (!ev) continue;

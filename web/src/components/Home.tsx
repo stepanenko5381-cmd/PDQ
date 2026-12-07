@@ -380,11 +380,11 @@ function Performance() {
   const bars: [string, number | null][] = s ? [["PDQ forecast", s.direction_accuracy], ["Coin toss", 0.5], ["Trend baseline", s.baseline.trend], ["Countertrend baseline", s.baseline.countertrend]] : [];
   return (
     <section id="performance"><div className="wrap">
-      <div className="shead"><div><h2 className="rv">Verified Performance</h2><p className="sub rv">Every number shows what it counts. Missed and late forecasts stay in the denominator.</p></div>
+      <div className="shead"><div><h2 className="rv">Verified Performance</h2><p className="sub rv">Every number shows what it counts. Missed hours stay in the count; a forecast that arrives over 2 minutes into its hour is shown as late and never scored.</p></div>
         <div className="seg" role="tablist">{WINDOWS.map(([k, l]) => <button key={k} role="tab" aria-selected={win === k} onClick={() => setWin(k)}>{l}</button>)}</div></div>
       {s?.mode === "demo" && <p className="demo-note">Devnet demo: the engine is not connected yet. Forecasts come from a rule-based demo simulator (seven simple rules on real Binance candles and CoinGecko funding, no look-ahead), in the engine&apos;s exact format; closes are real Binance prices. These numbers describe the simulator, not PDQ&apos;s models.</p>}
       <div className="metrics">{M.map(([k, v, n, tip]) => <div key={k} className="card metric" title={tip}><div className="lbl">{k}</div><div className="mv num">{fmt.pct(v)}</div><div className="lbl num">{n}</div></div>)}
-        {s && <div className="card metric"><div className="lbl">Missed · Late</div><div className="mv num">{s.missed} · {s.late_on_chain}</div><div className="lbl">missed hours · late on-chain records</div></div>}</div>
+        {s && <div className="card metric" title={`Late on-chain records: ${s.late_on_chain}`}><div className="lbl">Missed · Late</div><div className="mv num">{s.missed} · {s.published_late ?? 0}</div><div className="lbl">missed hours · arrived over 2 min into the hour, not scored</div></div>}</div>
       <div className="perf2">
         <div className="card rv"><div className="vh">Against simple baselines <span className="lbl">{s ? `n = ${s.baseline.hours} hours` : ""}</span></div>
           {bars.map(([k, v]) => <div key={k} className="bar"><span>{k}</span><div><i style={{ width: `${v == null ? 0 : v * 100}%` }} className={k === "PDQ forecast" ? "me" : ""} /><b style={{ left: "50%" }} /></div><span className="num">{fmt.pct(v)}</span></div>)}
@@ -417,7 +417,7 @@ function HistorySection() {
       </div>
       <div className="book" ref={book}><table><thead><tr><th>Period, UTC</th><th>Forecast</th><th className="r hide-m">Reference</th><th className="r">Close</th><th>Result</th><th className="hide-m">Solana Proof</th></tr></thead>
         <tbody>{items.slice(0, 12).map((x, i) => isF(x) ? (
-          <tr key={x.forecast_id} style={{ "--d": i } as React.CSSProperties}><td className="num">{fmt.hm(x.period_start)}–{fmt.hm(x.period_end)}</td>
+          <tr key={x.forecast_id} style={{ "--d": i } as React.CSSProperties}><td className="num">{fmt.hm(x.period_start)}–{fmt.hm(x.period_end)}{x.publication === "LATE" && <span className="tag warn" style={{ marginLeft: 8 }} title={`Arrived at ${fmt.hm(x.received_at)} UTC, over 2 minutes into the hour. Shown, not scored.`}>late</span>}</td>
             <td className={x.direction === "UP" ? "up" : "down"}>{x.direction ? <><Icon n={x.direction === "UP" ? "up" : "down"} s={14} /> {x.direction}</> : <span className="muted">none</span>}</td>
             <td className="r num hide-m">{x.reference_price != null ? fmt.usd(x.reference_price) : "—"}</td><td className="r num">{x.outcome.close_price != null ? fmt.usd(x.outcome.close_price) : "—"}</td>
             <td><Result s={Date.parse(x.period_end) > Date.now() ? "PENDING" : x.outcome.status} /></td>

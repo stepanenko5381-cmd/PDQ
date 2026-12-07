@@ -1,7 +1,7 @@
 import crypto from "node:crypto";
 import { requireSecret } from "@/lib/config";
 import { err, json } from "@/lib/http";
-import { tx } from "@/lib/store";
+import { read, tx, type IngestAttempt } from "@/lib/store";
 import type { ForecastEvent } from "@/lib/types";
 
 export const runtime = "nodejs";
@@ -25,14 +25,40 @@ function validate(e: ForecastEvent): string | null {
   return null;
 }
 
+/** Keep a short, public-safe record of every attempt (see /api/v1/ingest/status). */
+// Unsigned rejections only touch memory (saved with the next write), so anonymous requests cannot make the server write to disk.
+function log(a: Omit<IngestAttempt, "at">, signed = true) {
+  const at: IngestAttempt = { at: new Date().toISOString(), ...a };
+  (signed ? tx : read)(db => {
+    const l = db.ingest ??= { accepted: 0, duplicates: 0, rejected: 0, since: at.at, recent: [] };
+    if (a.status >= 400) { l.rejected++; l.last_rejected = at; }
+    else if (a.result === "duplicate") l.duplicates++;
+    else if (a.result === "test_ok") l.tests = (l.tests ?? 0) + 1;
+    else { l.accepted++; l.last_accepted = at; }
+    l.recent = [at, ...l.recent].slice(0, 20);
+  });
+}
+const ids = (e: Partial<ForecastEvent> | null) => e && typeof e === "object"
+  ? { event_type: typeof e.event_type === "string" ? e.event_type.slice(0, 40) : undefined, event_id: typeof e.event_id === "string" ? e.event_id.slice(0, 80) : undefined,
+      forecast_id: typeof e.forecast_id === "string" ? e.forecast_id.slice(0, 40) : undefined } : {};
+
 export async function POST(req: Request) {
   const body = await req.text();
-  if (body.length > 64_000) return err(413, "too_large");
-  if (!verifyHmac(req.headers.get("x-pdq-timestamp"), req.headers.get("x-pdq-signature"), body)) return err(401, "bad_signature");
+  if (body.length > 64_000) { log({ status: 413, result: "too_large" }, false); return err(413, "too_large"); }
+  const ts = req.headers.get("x-pdq-timestamp");
+  if (!verifyHmac(ts, req.headers.get("x-pdq-signature"), body)) {
+    // Say which part failed, so the engine side can fix it; the reason never reveals the secret.
+    const reason = !ts || !/^\d+$/.test(ts) ? "missing_timestamp" : Math.abs(Date.now() / 1000 - Number(ts)) > MAX_SKEW_SEC ? "clock_skew_over_60s" : "bad_signature";
+    log({ status: 401, result: reason }, false);
+    return err(401, reason);
+  }
   let e: ForecastEvent;
-  try { e = JSON.parse(body); } catch { return err(400, "bad_json"); }
+  try { e = JSON.parse(body); } catch { log({ status: 400, result: "bad_json" }); return err(400, "bad_json"); }
   const bad = validate(e);
-  if (bad) return err(422, "invalid", bad);
+  if (bad) { log({ status: 422, result: `invalid:${bad}`, ...ids(e) }); return err(422, "invalid", bad); }
+
+  // Dry run: a signed, valid event marked as a test is checked and logged but not stored, so testing never switches the site to engine mode.
+  if (e.system?.environment === "test") { log({ status: 200, result: "test_ok", ...ids(e) }); return json({ ok: true, test: true, stored: false }); }
 
   const now = new Date().toISOString();
   const result = tx(db => {
@@ -55,5 +81,7 @@ export async function POST(req: Request) {
     cur.revisions.push(e.event_id);
     return { status: 200, body: { ok: true } };
   });
+  const b = result.body as { duplicate?: boolean; error?: string };
+  log({ status: result.status, result: b.duplicate ? "duplicate" : b.error ?? (result.status === 201 ? "created" : "updated"), ...ids(e) });
   return json(result.body, result.status);
 }

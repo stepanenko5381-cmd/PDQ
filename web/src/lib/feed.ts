@@ -5,7 +5,7 @@ import { config } from "./config";
 import { toPublic } from "./dto";
 import { ensureMock } from "./mock";
 import { resolvePending } from "./outcome";
-import { proofState } from "./proof";
+import { proofState, publishedOnTime } from "./proof";
 import { read } from "./store";
 import type { ForecastRecord } from "./types";
 
@@ -60,10 +60,12 @@ const ratio = (a: number, b: number) => (b ? +(a / b).toFixed(4) : null);
 export function stats(windowHours: number | null = 72) {
   const all = records();
   const since = windowHours == null ? -Infinity : Date.now() - windowHours * H;
-  const rs = all.filter(r => Date.parse(r.event.timestamps.period_start) >= since);
+  const inWindow = all.filter(r => Date.parse(r.event.timestamps.period_start) >= since);
+  // Only forecasts that arrived within 2 minutes of the hour are scored; late ones stay visible but count as published late.
+  const rs = inWindow.filter(publishedOnTime), late = inWindow.length - rs.length;
   const resolved = rs.filter(scored);
   const correct = resolved.filter(r => r.outcome!.status === "CORRECT").length;
-  const firstStart = rs.length ? Math.min(...rs.map(r => Date.parse(r.event.timestamps.period_start))) : null;
+  const firstStart = inWindow.length ? Math.min(...inWindow.map(r => Date.parse(r.event.timestamps.period_start))) : null;
   const span = firstStart == null ? 0 : Math.ceil((Date.now() - firstStart) / H);
   const expected = windowHours == null ? span : Math.min(windowHours, span);
 
@@ -102,8 +104,9 @@ export function stats(windowHours: number | null = 72) {
   return {
     window_hours: windowHours,
     expected_slots: expected,
-    published: rs.length,
-    missed: Math.max(0, expected - rs.length),
+    published: inWindow.length,
+    published_late: late,
+    missed: Math.max(0, expected - inWindow.length),
     resolved: resolved.length,
     correct,
     incorrect: resolved.length - correct,
@@ -111,7 +114,7 @@ export function stats(windowHours: number | null = 72) {
     pending: rs.filter(r => !r.outcome || r.outcome.status === "PENDING").length,
     direction_accuracy: ratio(correct, resolved.length),
     verified_on_chain: verifiedRs.length,
-    late_on_chain: proofs.filter(p => p === "LATE").length,
+    late_on_chain: inWindow.map(proofState).filter(p => p === "LATE").length,
     verified_accuracy: ratio(verifiedResolved.filter(r => r.outcome!.status === "CORRECT").length, verifiedResolved.length),
     verified_resolved: verifiedResolved.length,
     filtered_accuracy: ratio(filteredResolved.filter(r => r.outcome!.status === "CORRECT").length, filteredResolved.length),
@@ -119,7 +122,7 @@ export function stats(windowHours: number | null = 72) {
     signal_coverage: ratio(filtered.length, rs.length),
     entry_signals: filtered.length,
     balanced_accuracy: recUp != null && recDown != null ? +((recUp + recDown) / 2).toFixed(4) : null,
-    publication_coverage: ratio(rs.length, expected),
+    publication_coverage: ratio(rs.length, expected), // on time only
     onchain_coverage: ratio(verifiedRs.length, expected),
     baseline: { hours: base, trend: ratio(trendHit, base), countertrend: ratio(base - trendHit, base) },
     coingecko: { hours: cg.WITH[0] + cg.AGAINST[0] + cg.BALANCED[0], with_crowd: split("WITH"), against_crowd: split("AGAINST"), balanced: split("BALANCED"),

@@ -2,7 +2,7 @@
 export type Dir = "UP" | "DOWN";
 export interface PublicForecast {
   forecast_id: string; source: "engine" | "mock"; model_version: string; asset: string; symbol: string; timeframe: string; price_source: string;
-  reference_price: number | null; direction: Dir | null; available: boolean; period_start: string; period_end: string; generated_at: string; received_at: string;
+  reference_price: number | null; direction: Dir | null; available: boolean; period_start: string; period_end: string; generated_at: string; received_at: string; publication?: "ON_TIME" | "LATE";
   outcome: { status: "PENDING" | "CORRECT" | "INCORRECT" | "FLAT" | "NO_DATA"; close_price: number | null; resolved_at: string | null };
   proof: { status: string; network: string; signature: string | null; account: string | null; published_at: string | null } | null;
   proof_state: "VERIFIED" | "PENDING" | "LATE" | "UNVERIFIED" | "DEMO";
@@ -10,7 +10,7 @@ export interface PublicForecast {
 export type Slot = PublicForecast | { forecast_id: null; period_start: string; period_end: string; missed: true };
 export interface Latest { mode: "engine" | "demo"; forecast: PublicForecast | null; stale: boolean | null; server_time: string; next_forecast_at: string }
 export interface Stats {
-  window_hours: number | null; expected_slots: number; published: number; missed: number; resolved: number; correct: number; incorrect: number; flat: number; pending: number;
+  window_hours: number | null; expected_slots: number; published: number; published_late?: number; missed: number; resolved: number; correct: number; incorrect: number; flat: number; pending: number;
   direction_accuracy: number | null; verified_on_chain: number; late_on_chain: number; verified_accuracy: number | null; verified_resolved: number;
   filtered_accuracy: number | null; filtered_resolved: number; signal_coverage: number | null; entry_signals: number; balanced_accuracy: number | null;
   publication_coverage: number | null; onchain_coverage: number | null; baseline: { hours: number; trend: number | null; countertrend: number | null }; mode: string;

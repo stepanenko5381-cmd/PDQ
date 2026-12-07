@@ -4,6 +4,24 @@
 
 Sample: [`samples/forecast.created.json`](samples/forecast.created.json) (illustrative values).
 
+## Responses, testing and diagnostics
+
+| Status | `error` | Meaning |
+|---|---|---|
+| 201 | | Created |
+| 200 | | Duplicate (`duplicate: true`), M15 update, or a test event (`test: true, stored: false`) |
+| 401 | `missing_timestamp` | `X-PDQ-Timestamp` missing or not Unix seconds |
+| 401 | `clock_skew_over_60s` | The engine's clock is more than 60 s off; sync it (NTP) |
+| 401 | `bad_signature` | Wrong secret, or the signed bytes differ from the body sent (sign the exact raw body) |
+| 400 | `bad_json` | Body is not JSON |
+| 422 | `invalid` | `message` names the field: `event_type`, `event_id`, `forecast_id`, `timestamps.period`, `prediction.direction` |
+| 409 | `slot_exists` / `direction_immutable` | The hour already has an engine forecast; its direction cannot change |
+
+- **Test without touching the site:** set `system.environment` to `"test"`. The event is fully checked (signature and fields) and logged, but not stored, so the site stays in demo mode. Example: `node --env-file=.env.local scripts/send-event.mjs --now --test` with `PDQ_BASE=https://pdq.world`.
+- **The first stored event (any other `environment`) switches the site to engine mode for good.** From then on an hour without an engine forecast is shown as missed; the demo never fills it.
+- **Diagnostics:** `GET /api/v1/ingest/status` shows whether the secret is configured, counts, the last accepted and last rejected attempt with its reason, and the last 20 attempts (ids, times and reasons only).
+- **Timeliness:** a forecast must arrive within 2 minutes of `period_start` to count in accuracy. Later ones are stored and shown as late, never scored.
+
 ## Field visibility
 
 | Field | On-chain | Public API / site | Premium API |
