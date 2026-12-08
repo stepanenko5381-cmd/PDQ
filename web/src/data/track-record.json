@@ -1,0 +1,170 @@
+{
+ "engine": {
+  "from": "2026-09-15T07:00:00Z",
+  "to": "2026-12-08T07:00:00Z",
+  "hours": 2011,
+  "all": {
+   "n": 2011,
+   "correct": 1018,
+   "accuracy": 0.5062
+  },
+  "filtered": {
+   "n": 627,
+   "correct": 354,
+   "accuracy": 0.5646,
+   "coverage": 0.3118
+  },
+  "confirmed": {
+   "n": 323,
+   "correct": 240,
+   "accuracy": 0.743,
+   "coverage": 0.1606
+  },
+  "months": [
+   {
+    "month": "2026-09",
+    "all": {
+     "n": 377,
+     "correct": 193,
+     "accuracy": 0.5119
+    },
+    "filtered": {
+     "n": 116,
+     "correct": 71,
+     "accuracy": 0.6121
+    },
+    "confirmed": {
+     "n": 66,
+     "correct": 49,
+     "accuracy": 0.7424
+    }
+   },
+   {
+    "month": "2026-10",
+    "all": {
+     "n": 743,
+     "correct": 376,
+     "accuracy": 0.5061
+    },
+    "filtered": {
+     "n": 240,
+     "correct": 132,
+     "accuracy": 0.55
+    },
+    "confirmed": {
+     "n": 125,
+     "correct": 95,
+     "accuracy": 0.76
+    }
+   },
+   {
+    "month": "2026-11",
+    "all": {
+     "n": 716,
+     "correct": 367,
+     "accuracy": 0.5126
+    },
+    "filtered": {
+     "n": 221,
+     "correct": 127,
+     "accuracy": 0.5747
+    },
+    "confirmed": {
+     "n": 106,
+     "correct": 80,
+     "accuracy": 0.7547
+    }
+   },
+   {
+    "month": "2026-12",
+    "all": {
+     "n": 175,
+     "correct": 82,
+     "accuracy": 0.4686
+    },
+    "filtered": {
+     "n": 50,
+     "correct": 24,
+     "accuracy": 0.48
+    },
+    "confirmed": {
+     "n": 26,
+     "correct": 16,
+     "accuracy": 0.6154
+    }
+   }
+  ]
+ },
+ "polymarket": {
+  "profile": "https://polymarket.com/@pred-iq",
+  "wallet": "0x75b159e760f6fcc9ff00f96449160736e1fad32e",
+  "from": "2026-08-04T09:00:00Z",
+  "to": "2026-12-08T07:00:00Z",
+  "n": 656,
+  "won": 379,
+  "win_rate": 0.5777,
+  "staked": 14103.31,
+  "pnl": 285.37,
+  "avg_entry_price": 0.5841,
+  "months": [
+   {
+    "month": "2026-08",
+    "n": 235,
+    "won": 129,
+    "win_rate": 0.5489,
+    "staked": 408.32,
+    "pnl": 7.62
+   },
+   {
+    "month": "2026-09",
+    "n": 216,
+    "won": 125,
+    "win_rate": 0.5787,
+    "staked": 446.3,
+    "pnl": 30.12
+   },
+   {
+    "month": "2026-10",
+    "n": 109,
+    "won": 69,
+    "win_rate": 0.633,
+    "staked": 3717.3,
+    "pnl": 492.15
+   },
+   {
+    "month": "2026-11",
+    "n": 78,
+    "won": 47,
+    "win_rate": 0.6026,
+    "staked": 7723.9,
+    "pnl": 27.98
+   },
+   {
+    "month": "2026-12",
+    "n": 18,
+    "won": 9,
+    "win_rate": 0.5,
+    "staked": 1807.48,
+    "pnl": -272.5
+   }
+  ],
+  "entry_early": {
+   "n": 556,
+   "won": 312,
+   "win_rate": 0.5612,
+   "staked": 6502.18,
+   "pnl": -412.52
+  },
+  "entry_m15": {
+   "n": 95,
+   "won": 63,
+   "win_rate": 0.6632,
+   "staked": 7093.08,
+   "pnl": 441.4
+  },
+  "engine_match": {
+   "overlap": 309,
+   "same_side": 307
+  }
+ }
+}

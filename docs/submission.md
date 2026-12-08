@@ -19,6 +19,14 @@ Every hour PDQ's engine (seven models in two ensembles, with market filters) set
 - For traders: a step-by-step guide and a cost calculator that shows how far BTC must move to cover fees on Solana perps (Phoenix, Jupiter).
 - For the Solana community: an open forecast feed any app, bot or AI agent can read, and a registry anyone can verify.
 
+## Track record (the main difference)
+PDQ's engine has months of history, and real money behind it. The site's live log only started on 7 Dec.
+- **Engine hourly log:** 15 Sep → 8 Dec 2026, 2,011 hours. Every hour: 50.6%. Filtered signals: 56.5% (354/627). Filtered + M15 confirmation: 74.3% (240/323).
+- **Real money:** Polymarket account @pred-iq (wallet 0x75b159e760f6fcc9ff00f96449160736e1fad32e). Since 4 Aug: 656 bets on BTC hourly Up/Down, 57.8% won, +$285 net of fees. Entries confirmed at :15: 66.3%, +$441.
+- **Cross-check:** 307 of 309 bets since 15 Sep match the engine log's side for that hour. The bets are on-chain on Polygon.
+- **Open data:** both datasets are in the repo (`web/public/data/`), along with a script that recomputes every number. December is weak, and it stays in the numbers.
+- **Where the signals come from:** models, not a chat channel. One public account, no seeded wallets.
+
 ## Why Solana
 Verification (an immutable hourly record), distribution (an open, composable feed), market integration (Solana-native perps next to every heading), and fees low enough to log every hour forever. Wallet = account: sign-in by signed message, payment in SOL verified on-chain.
 

@@ -6,6 +6,38 @@ Built for two Solana hackathons (Dec 2026):
 - Solana **Perps and Prediction Markets**.
 - CoinGecko x Superteam **Long Tail**, Trading & Financial Markets track: the CoinGecko market-context layer below.
 
+## Track record: months of history, not two days
+
+The site went live on 7 Dec 2026, but the engine did not start then. Its record is public and can be recomputed from two files:
+
+| | Period | Numbers |
+|---|---|---|
+| **Engine hourly log** ([`web/public/data/engine-history.csv`](web/public/data/engine-history.csv)) | 15 Sep → 8 Dec 2026, 2,011 hours | Every hour, no filter: **50.6%** (coin-toss level, shown on purpose). Hours that passed the entry filter: **56.5%** (354 / 627, 31% of hours). Filter + M15 confirmation: **74.3%** (240 / 323, 16% of hours). |
+| **Real money on Polymarket**, account [@pred-iq](https://polymarket.com/@pred-iq), wallet [`0x75b1…d32e`](https://polygonscan.com/address/0x75b159e760f6fcc9ff00f96449160736e1fad32e) ([`web/public/data/polymarket-pred-iq.csv`](web/public/data/polymarket-pred-iq.csv)) | 4 Aug → 8 Dec 2026, 656 bets on BTC hourly Up/Down | **57.8%** won (379 / 656), **+$285** net of fees on $14,103 staked. Entries at :15 after M15 confirmation: 66.3%, +$441. Entries at :02 without it: 56.1%, −$413. |
+
+How the two connect: **307 of 309** Polymarket bets placed since 15 Sep took the same side as the engine log for that hour. The bets are on-chain on Polygon, so the log can be checked against money that was actually at risk.
+
+Monthly (accuracy · hours):
+
+| Month | Every hour | Filtered | Filtered + M15 | Polymarket P&L |
+|---|---|---|---|---|
+| Aug 2026 | — | — | — | +$8 |
+| Sep 2026 (from 15th) | 51.2% · 377 | 61.2% · 116 | 74.2% · 66 | +$30 |
+| Oct 2026 | 50.6% · 743 | 55.0% · 240 | 76.0% · 125 | +$492 |
+| Nov 2026 | 51.3% · 716 | 57.5% · 221 | 75.5% · 106 | +$28 |
+| Dec 2026 (1–8) | 46.9% · 175 | 48.0% · 50 | 61.5% · 26 | −$273 |
+
+December so far is weak, and it stays in the table.
+
+Honest limits:
+- **The engine log was not written on-chain at the time.** It is exported from the engine's private infrastructure. The independent part is the Polymarket account: real bets, timestamped on Polygon, losses included. Each hour's open and close in the log match Binance BTCUSDT 1h candles (40 random hours checked).
+- **Win rate is not profit.** Polymarket prices the move too (average entry 0.58), and fees are paid on every bet.
+- **Outputs are public, model internals are not.** The log has direction, filter and M15 flags and prices; it has no model confidences, features or parameters.
+
+Recompute: `node web/scripts/track-record.mjs` rebuilds `web/src/data/track-record.json` (used by the site's Track Record section) from the two CSV files.
+
+Why this matters: the signals come from models with months of hourly history and a public real-money account behind them. They do not come from a chat channel, from a short demo, or from seeded or self-traded wallets.
+
 ## How CoinGecko API is used
 
 CoinGecko data drives PDQ's derivatives context and is part of how forecasts are judged:

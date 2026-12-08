@@ -7,6 +7,7 @@ import { Faq } from "./Faq";
 import { Icon } from "./Icon";
 import { LongBaselinesCard, MarketContextSection, positioningLamp, SolanaLiquidityCard, useMarketContext } from "./MarketContext";
 import { Info } from "./Modal";
+import { TrackRecord } from "./TrackRecord";
 import { useFeed, useSession } from "./Providers";
 
 const H = 3_600_000;
@@ -31,7 +32,7 @@ export default function Home() {
   useReveal();
   return <>
     <main className="wrap"><Hero /><Strip /></main>
-    <Chart /><Analytics /><EarlyAccess /><Performance /><HistorySection /><MarketContextSection /><PerpsSection /><WhySolana /><Research /><Pro /><Roadmap /><Support /><Faq />
+    <Chart /><Analytics /><EarlyAccess /><TrackRecord /><Performance /><HistorySection /><MarketContextSection /><PerpsSection /><WhySolana /><Research /><Pro /><Roadmap /><Support /><Faq />
   </>;
 }
 
@@ -396,7 +397,7 @@ function Performance() {
         <div className="rv">{cum.length > 1 ? <Lines className="cum" lines={[{ data: cum, color: "--series", zero: true, label: true }]} /> : <div className="cum" />}<p className="lbl" style={{ marginTop: 8 }}>Correct minus incorrect versus a coin toss, cumulative, last {items.length} hours</p></div>
       </div>
       <div style={{ marginTop: 16 }}><LongBaselinesCard live={s?.direction_accuracy ?? null} /></div>
-      <p className="lbl" style={{ marginTop: 14 }}>Accuracy is not profitability: trading P&amp;L also depends on entry price, spread, fees, slippage, funding and exit rules. A short window says little; read 7D and 30D together with coverage. Historical out-of-sample research results are published separately, with their model version, once documented.</p>
+      <p className="lbl" style={{ marginTop: 14 }}>Accuracy is not profitability: trading P&amp;L also depends on entry price, spread, fees, slippage, funding and exit rules. A short window says little; read 7D and 30D together with coverage. This live log started on 7 Dec 2026 and scores every hour, filtered or not; the engine&apos;s longer record, with its real-money account, is in Track Record above.</p>
     </div></section>
   );
 }
