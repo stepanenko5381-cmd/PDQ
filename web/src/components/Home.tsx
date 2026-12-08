@@ -5,9 +5,9 @@ import { api, fmt, type History, type Perps, type Premium, type PublicForecast, 
 import { Lines, TrackChart, type HourMark } from "./Charts";
 import { Faq } from "./Faq";
 import { Icon } from "./Icon";
-import { LongBaselinesCard, MarketContextSection, positioningLamp, SolanaLiquidityCard, useMarketContext } from "./MarketContext";
+import { LongBaselinesCard, positioningLamp, SolanaLiquidityCard, useMarketContext } from "./MarketContext";
 import { Info } from "./Modal";
-import { TrackRecord } from "./TrackRecord";
+import { Proof, TerminalTeaser, Ticker } from "./Showcase";
 import { useFeed, useSession } from "./Providers";
 
 const H = 3_600_000;
@@ -16,7 +16,7 @@ const PREVIEW = "pdq:preview";
 const openPreview = () => { window.dispatchEvent(new Event(PREVIEW)); document.getElementById("analytics")?.scrollIntoView({ behavior: "smooth" }); };
 
 /* reveal-on-view, one observer for the page */
-function useReveal() {
+export function useReveal() {
   useEffect(() => {
     const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: 0.05 });
     const scan = () => document.querySelectorAll(".rv:not(.in)").forEach(x => io.observe(x));
@@ -28,11 +28,15 @@ function useReveal() {
   }, []);
 }
 
+// Sections that moved to /terminal: old links like /#performance keep working.
+const MOVED = ["performance", "history", "context", "perps"];
 export default function Home() {
   useReveal();
+  useEffect(() => { const h = location.hash.slice(1); if (MOVED.includes(h)) location.replace(`/terminal#${h}`); }, []);
   return <>
+    <Ticker />
     <main className="wrap"><Hero /><Strip /></main>
-    <Chart /><Analytics /><EarlyAccess /><TrackRecord /><Performance /><HistorySection /><MarketContextSection /><PerpsSection /><WhySolana /><Research /><Pro /><Roadmap /><Support /><Faq />
+    <Chart /><Proof /><Analytics /><EarlyAccess /><TerminalTeaser /><About /><Roadmap /><Faq />
   </>;
 }
 
@@ -259,7 +263,7 @@ const HowToUse = () => <Info text title="How to use the signal" label="How to us
 </Info>;
 const DECISION_TIP = { ENTRY: "The configured entry conditions passed", WAIT: "Confirmation is pending; checked again at :15", SKIP: "The entry conditions were not met", UNAVAILABLE: "No decision for this hour" };
 
-function Analytics() {
+export function Analytics() {
   const { me, checkout } = useSession(); const { latest } = useFeed(); const { c: mctx } = useMarketContext();
   const [prem, setPrem] = useState<PF | null>(null);
   const [preview, setPreview] = useState(false);
@@ -361,7 +365,7 @@ function EarlyAccess() {
 
 /* ---------------- verified performance ---------------- */
 const WINDOWS: [string, string][] = [["24", "24H"], ["72", "72H"], ["168", "7D"], ["720", "30D"], ["all", "All"]];
-function Performance() {
+export function Performance() {
   const { history } = useFeed();
   const [win, setWin] = useState("72");
   const [st, setSt] = useState<Stats | null>(null);
@@ -403,7 +407,7 @@ function Performance() {
 }
 
 /* ---------------- public forecast history ---------------- */
-function HistorySection() {
+export function HistorySection() {
   const { history } = useFeed(); const items = useMemo(() => history?.items ?? [], [history]);
   const book = useRef<HTMLDivElement>(null);
   useEffect(() => { const el = book.current; if (!el) return; const io = new IntersectionObserver(es => { if (es[0].isIntersecting) { el.classList.add("go"); io.disconnect(); } }, { threshold: 0.1 }); io.observe(el); return () => io.disconnect(); }, []);
@@ -436,7 +440,7 @@ function HistorySection() {
 }
 
 /* ---------------- solana perpetual markets ---------------- */
-function PerpsSection() {
+export function PerpsSection() {
   const { latest, price } = useFeed();
   const [p, setP] = useState<Perps | null>(null), [err, setErr] = useState(false);
   useEffect(() => { const load = () => api<Perps>("/api/v1/market/perps").then(d => { setP(d); setErr(false); }).catch(() => setErr(true)); load(); const t = setInterval(load, 30_000); return () => clearInterval(t); }, []);
@@ -499,105 +503,47 @@ function VenueCard({ v, err }: { v: Venue | null; err: boolean }) {
   );
 }
 
-/* ---------------- why solana ---------------- */
-function WhySolana() {
+/* ---------------- research + why solana, one section ---------------- */
+function About() {
   const pts: [string, string, string][] = [
-    ["shield", "Transparent Forecasts", "The basic hourly forecast and its publication time are recorded publicly, so anyone can check them."],
-    ["bolt", "Fast & Efficient", "Fees low enough to record every hour, and confirmations fast enough to prove a forecast within its first minute."],
-    ["layers", "Perpetual Markets", "Solana-native perpetual futures sit next to every forecast, with live market conditions and costs."],
-    ["feed", "Open Infrastructure", "Our long-term goal is a forecasting layer other Solana applications can build on."],
+    ["shield", "Transparent", "Each hourly direction and its publication time are recorded publicly, so anyone can check them."],
+    ["bolt", "Fast and cheap", "Fees low enough to record every hour; confirmations fast enough to prove a forecast in its first minute."],
+    ["layers", "Perps next door", "Solana-native perpetual futures sit next to every forecast, with live conditions and costs."],
+    ["feed", "Open infrastructure", "The goal: a forecasting layer other Solana apps, bots and agents can build on."],
   ];
+  const facts: [string, string][] = [["7", "predictive models"], ["2", "ensembles, WIDE and NN"], ["24/7", "hourly forecasting"], ["H1", "forecast horizon"]];
   return (
-    <section id="solana"><div className="wrap">
+    <section id="solana"><div className="wrap" id="research">
       <div className="why2">
-        <div><h2 className="rv">Open and Verifiable AI Forecasts</h2>
-          <p className="sub rv">PDQ&apos;s basic Bitcoin direction forecasts are publicly recorded on Solana. This creates a transparent forecasting history that anyone can independently verify through the blockchain.</p>
-          <p className="sub rv">Our long-term vision is to make this public forecasting infrastructure available for integration with other applications and trading protocols across the Solana ecosystem.</p></div>
+        <div><h2 className="rv">Built on Research, Verified on Solana</h2>
+          <p className="sub rv">PDQ is an independent AI research project on short-term Bitcoin forecasting. Seven models in two ensembles, market-regime filters and adaptive entry confirmation, trained on spot and perpetual futures data with chronological out-of-sample tests.</p>
+          <p className="sub rv">The engine runs on private infrastructure; only its outputs reach the platform. Every subscription funds more research, compute and validation.</p>
+          <div className="facts4 rv">{facts.map(([v, l]) => <div key={l}><div className="fv num">{v}</div><div className="lbl">{l}</div></div>)}</div></div>
         <div className="card rv"><div className="vh">Why Solana? <span className="lbl">More than a payment network</span></div>
-          <div className="pts">{pts.map(([i, h, p]) => <div key={h}><span className="ico"><Icon n={i} s={18} /></span><span><h3>{h}</h3><p>{p}</p></span></div>)}</div>
-          <p className="ea-strong" style={{ fontSize: 16, marginTop: 16 }}>Solana is the verification, distribution and market integration layer of PDQ&apos;s AI forecasting technology.</p></div>
+          <div className="pts">{pts.map(([i, h, p]) => <div key={h}><span className="ico"><Icon n={i} s={18} /></span><span><h3>{h}</h3><p>{p}</p></span></div>)}</div></div>
       </div>
     </div></section>
   );
 }
 
-/* ---------------- research ---------------- */
-function Research() {
-  return (
-    <section id="research"><div className="wrap">
-      <h2 className="rv">Built on Research. Not Hype.</h2>
-      <div className="res2">
-        <div className="prose rv">
-          <p>PDQ is an independent AI research project focused on short-term Bitcoin market forecasting.</p>
-          <p>Our existing forecasting engine combines seven predictive models, two ensembles, market regime analysis, signal confidence thresholds and adaptive entry confirmation filters.</p>
-          <p>We train and evaluate our models using historical spot and perpetual futures market data, with chronological out-of-sample testing designed to measure performance on unseen market periods.</p>
-          <p>Our research is now expanding from directional forecasting toward expected closing prices, movement magnitude and potential price ranges.</p>
-          <p>The forecasting engine runs on our private infrastructure. Only its prediction outputs are distributed to the platform.</p>
-          <p>PDQ is currently at an early stage of development. Every subscription helps us invest in further research, computational resources, market data and model validation.</p>
-        </div>
-        <div className="facts rv">
-          <div className="card"><div className="fv num">7</div><div className="lbl">predictive models</div></div>
-          <div className="card"><div className="fv num">2</div><div className="lbl">model ensembles</div></div>
-          <div className="card"><div className="fv num">24/7</div><div className="lbl">designed for continuous forecasting</div></div>
-          <div className="card"><div className="fv num">H1</div><div className="lbl">primary forecast horizon</div></div>
-        </div>
-      </div>
-    </div></section>
-  );
-}
-
-/* ---------------- future PDQ Pro ---------------- */
-function Pro() {
-  const { history, latest } = useFeed();
-  const pts = (history?.items ?? []).filter(isF).filter(x => x.outcome.close_price).slice(0, 10).reverse().map(x => ({ time: Date.parse(x.period_end) / 1000, value: x.outcome.close_price! }));
-  const L = pts.at(-1)?.value, base = latest?.forecast ? Date.parse(latest.forecast.period_start) / 1000 : null;
-  const cone = L && base ? [0, 1, 2, 3].map(i => ({ t: base + i * 1200, e: L + i * 55, u: L + i * 55 + i * i * 90, d: L + i * 55 - i * i * 90 })) : [];
-  const feats: [string, string][] = [["Expected Close", "Forecast the next closing price."], ["Movement Magnitude", "Estimate the size of the upcoming move."], ["Potential Range", "Estimate upper and lower price boundaries."], ["Risk & Reward", "Support more informed trading decisions."]];
-  return (
-    <section id="pro"><div className="wrap">
-      <div className="shead"><div><h2 className="rv">Beyond Direction. The Future of PDQ.</h2>
-        <p className="sub rv">We are developing a comprehensive AI forecasting engine designed to predict not only the direction of Bitcoin, but also its expected price, movement magnitude and potential trading range.</p></div></div>
-      <div className="dr">
-        <div className="rv">
-          <div className="feats">{feats.map(([h, p]) => <div key={h} className="card"><h3>{h}</h3><p className="ink2" style={{ fontSize: 15 }}>{p}</p></div>)}</div>
-          <p className="ink2" style={{ marginTop: 16, fontSize: 15 }}>Direction alone is not enough for a strategy: the size of the move, a possible move the other way, and the likely boundaries and their uncertainty all matter. That is what PDQ Pro is being built to estimate.</p>
-        </div>
-        <div className="rv">
-          <div className="card pro-card"><div className="vh">PDQ Pro <span className="tag warn">IN DEVELOPMENT</span></div>
-            <p className="ink2" style={{ fontSize: 15 }}>A future professional subscription designed specifically for perpetual futures traders, with advanced AI price and range forecasting. Separate premium tier. Features and pricing will be announced after research and validation.</p></div>
-          {cone.length ? <Lines className="cone" hideScale lines={[{ data: pts, color: "--series" }, { data: cone.map(c => ({ time: c.t, value: c.e })), color: "--acc-data", dashed: true }, { data: cone.map(c => ({ time: c.t, value: c.u })), color: "--brass", width: 1 }, { data: cone.map(c => ({ time: c.t, value: c.d })), color: "--brass", width: 1 }]} /> : <div className="cone" />}
-          <p className="lbl" style={{ marginTop: 8 }}>Concept illustration of expected close and range. Not a live forecast.</p>
-        </div>
-      </div>
-    </div></section>
-  );
-}
-
-/* ---------------- roadmap ---------------- */
+/* ---------------- roadmap, with PDQ Pro ---------------- */
 function Roadmap() {
   const steps: [string, string, string, string][] = [
     ["01", "DEVELOPED", "AI Direction Engine", "Seven models, two ensembles, market filters and M15 confirmation."],
-    ["02", "INTEGRATION", "Solana Early Access", "Wallet sign-in and subscriptions are live on devnet; Jupiter Perps market data is connected; the on-chain forecast proof is being integrated."],
+    ["02", "INTEGRATION", "Solana Early Access", "Wallet sign-in and subscriptions live on devnet; Jupiter Perps data connected; on-chain proof being integrated."],
     ["03", "ACTIVE RESEARCH", "Bitcoin Price Forecasting", "Expected closing price and movement magnitude."],
     ["04", "PLANNED", "Range & Risk Intelligence", "Upper and lower boundaries, and their uncertainty."],
     ["05", "PLANNED", "PDQ Pro Launch", "A professional tier for perpetual futures traders."],
     ["06", "LONG-TERM VISION", "AI Forecasting Infrastructure", "Integrations, new horizons and applications."],
   ];
+  const pro = ["Expected close", "Movement magnitude", "Potential range", "Risk & reward"];
   return (
     <section id="roadmap"><div className="wrap">
       <h2 className="rv">Roadmap</h2>
       <div className="road2">{steps.map(([n, s, h, p], i) => <div key={n} className={`card rv ${i < 2 ? "now" : ""}`}><div className="rn"><span className="num">{n}</span><span className={`tag ${i === 0 ? "ok" : i < 3 ? "warn" : ""}`}>{s}</span></div><h3>{h}</h3><p className="ink2" style={{ fontSize: 15 }}>{p}</p></div>)}</div>
-    </div></section>
-  );
-}
-
-/* ---------------- support our mission ---------------- */
-function Support() {
-  const { checkout } = useSession();
-  return (
-    <section id="support" className="tight"><div className="wrap">
-      <div className="join rv"><div><h3>Support Our Mission</h3><p>Access today&apos;s technology. Help build tomorrow&apos;s. Early Access is $10 in SOL for 30 days: a subscription to current analytics, not an investment.</p></div>
-        <div className="join-b"><button className="btn btn-acc" onClick={checkout}>Subscribe with SOL</button><button className="btn btn-line" onClick={openPreview}>Preview a sample forecast</button></div></div>
+      <div className="card pro-line rv" id="pro"><div><div className="vh">Beyond direction: PDQ Pro <span className="tag warn">IN DEVELOPMENT</span></div>
+        <p className="ink2" style={{ fontSize: 15 }}>Direction alone is not a strategy. PDQ Pro is being built to estimate the size of the move and its likely boundaries, as a separate tier for perpetual futures traders. Pricing after research and validation.</p></div>
+        <div className="pro-tags">{pro.map(x => <span key={x} className="tag">{x}</span>)}</div></div>
     </div></section>
   );
 }

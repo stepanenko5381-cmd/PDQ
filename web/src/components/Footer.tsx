@@ -33,8 +33,8 @@ export default function Footer() {
         </div>
         <div className="ft-cols">
           <div className="ft-brand"><Link className="logo" href="/"><Logo size={20} />PDQ</Link><p>AI forecasting for Bitcoin perpetual futures, built for Solana.</p></div>
-          <div><h4>Product</h4><ul><li><a href="/#forecast">Forecast</a></li><li><a href="/#analytics">Advanced Intelligence</a></li><li><a href="/#performance">Performance</a></li><li><a href="/#history">Forecast history</a></li><li><Link href="/account">Account</Link></li></ul></div>
-          <div><h4>Project</h4><ul><li><a href="/#perps">Solana Perps</a></li><li><a href="/#research">Research</a></li><li><a href="/#pro">PDQ Pro</a></li><li><a href="/#roadmap">Roadmap</a></li><li><a href="/#faq">FAQ</a></li></ul></div>
+          <div><h4>Product</h4><ul><li><a href="/#forecast">Forecast</a></li><li><a href="/#analytics">Advanced Intelligence</a></li><li><a href="/#record">Track record</a></li><li><Link href="/terminal">Terminal</Link></li><li><Link href="/terminal#history">Forecast history</Link></li><li><Link href="/account">Account</Link></li></ul></div>
+          <div><h4>Project</h4><ul><li><Link href="/terminal#perps">Solana Perps</Link></li><li><Link href="/terminal#context">CoinGecko context</Link></li><li><a href="/#research">Research</a></li><li><a href="/#pro">PDQ Pro</a></li><li><a href="/#roadmap">Roadmap</a></li><li><a href="/#faq">FAQ</a></li></ul></div>
           <div><h4>Policies</h4><ul><li><Link href="/terms">Terms of service</Link></li><li><Link href="/privacy">Privacy policy</Link></li><li><Link href="/risk">Risk disclosure</Link></li><li><Link href="/refunds">Payments and refunds</Link></li></ul></div>
         </div>
         <div className="ft-base">

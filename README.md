@@ -1,6 +1,6 @@
 # PDQ — AI forecast feed for Solana perpetual markets
 
-Live: https://pdq.world
+Live: https://pdq.world (public terminal with every table: https://pdq.world/terminal)
 
 Built for two Solana hackathons (Dec 2026):
 - Solana **Perps and Prediction Markets**.
@@ -52,7 +52,7 @@ From these, `web/src/lib/coingecko.ts` derives a **positioning state**: funding 
 
 1. **Analytics**: a "Positioning · CoinGecko" lamp shows whether the derivatives crowd is on the same side as this hour's forecast.
 2. **Performance**: forecast accuracy is split by positioning (crowd with the forecast / against it / balanced, and entry-allowed hours not crowded with). Each forecast hour is matched with the last CoinGecko reading taken *before* the hour began, so there is no look-ahead.
-3. **Derivatives Context section** (`/#context`): live metrics, the top venues by OI, BTC-on-Solana premium, and 7 days of hourly funding.
+3. **Derivatives Context section** (`/terminal#context`): live metrics, the top venues by OI, BTC-on-Solana premium, and 7 days of hourly funding.
 4. **API**: `GET /api/v1/market/context?history=168` returns the live context and stored hourly readings.
 
 A sampler (`web/src/instrumentation-node.ts`) reads CoinGecko every 5 minutes and stores one reading per hour (60 days). When CoinGecko does not answer, nothing is filled in: the last good reading is served for 15 minutes marked stale, then the section shows "unavailable". CoinGecko is attributed wherever its data is shown.

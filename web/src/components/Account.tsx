@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api, fmt, type Payment } from "@/lib/client/api";
+import { Analytics } from "./Home";
 import { useFeed, useSession } from "./Providers";
 
 export default function Account() {
@@ -28,7 +29,7 @@ export default function Account() {
             <button className="btn btn-line" style={{ marginTop: 16 }} onClick={checkout}>Add 30 days · $10</button></> : <>
             <div className="vh">Early Access <span className="tag">Not active</span></div><p className="ink2">Unlock Advanced AI Intelligence: every model, threshold, filter and decision, each hour.</p>
             <button className="btn btn-acc" style={{ marginTop: 16 }} onClick={checkout}>Subscribe · $10 / 30 days</button></>}</div>
-          <div className="card"><div className="vh">This hour&apos;s forecast <Link className="lbl" href="/#analytics">Open Advanced Intelligence</Link></div>
+          <div className="card"><div className="vh">This hour&apos;s forecast <a className="lbl" href="#analytics">{active ? "Open the bridge below" : "Preview below"}</a></div>
             {f ? <div className="mini"><span className="dir" style={{ color: f.direction === "DOWN" ? "var(--down)" : "var(--up)" }}>{f.direction === "DOWN" ? "↓ Down" : "↑ Up"}</span>
               <div><div className="num">{fmt.hm(f.period_start)}–{fmt.hm(f.period_end)} UTC</div><div className="lbl">reference <span className="num">{f.reference_price != null ? fmt.usd(f.reference_price) : "—"}</span></div></div></div> : <p className="ink2">Awaiting next AI forecast.</p>}</div>
           <div className="card"><div className="vh">Payments</div>
@@ -45,6 +46,7 @@ export default function Account() {
           <div className="card"><div className="vh">Your data</div><p className="ink2" style={{ fontSize: 15 }}>We keep your wallet address, payments and session. No email, no name. See the <Link href="/privacy" style={{ textDecoration: "underline" }}>privacy policy</Link>.</p></div>
         </div>
       </div>
+      <div className="acc-premium"><Analytics /></div>
     </main>
   );
 }

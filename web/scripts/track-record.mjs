@@ -28,6 +28,10 @@ const engine = {
   from: H[0].hour_start_utc, to: H.at(-1).hour_end_utc, hours: H.length,
   all: acc(H), filtered: { ...acc(filt(H)), coverage: r4(filt(H).length / H.length) }, confirmed: { ...acc(conf(H)), coverage: r4(conf(H).length / H.length) },
   months: months.map(m => { const rs = H.filter(r => r.hour_start_utc.startsWith(m)); return { month: m, all: acc(rs), filtered: acc(filt(rs)), confirmed: acc(conf(rs)) }; }),
+  // One character per hour from `from`, for the hour map: bit 1 = correct, bit 2 = passed the filter, bit 4 = filter + M15 confirmed; "-" = no scored result.
+  cells: (() => { const by = new Map(H.map(r => [r.hour_start_utc, r])); const t0 = Date.parse(H[0].hour_start_utc), t1 = Date.parse(H.at(-1).hour_start_utc); let s = "";
+    for (let t = t0; t <= t1; t += 3_600_000) { const r = by.get(new Date(t).toISOString().slice(0, 19) + "Z"); s += r ? String((r.correct === "1" ? 1 : 0) | (r.filter_pass === "1" ? 2 : 0) | (r.filter_pass === "1" && r.m15_confirm === "1" ? 4 : 0)) : "-"; }
+    return s; })(),
 };
 
 /* Polymarket account */
