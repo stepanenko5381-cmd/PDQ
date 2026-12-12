@@ -22,6 +22,7 @@ export interface LedgerEntry { id: string; owner: string; stamp: number; kind: "
 export interface Ticket { owner: string; created: number; body: string; status: "Open" | "Answered" | "Closed" }
 
 interface DB {
+  sessions?: Record<string, { wallet:string; created:number; expires:number }>;
   forecasts: Record<string, ForecastRecord>;
   nonces: Record<string, Nonce>;
   quotes: Record<string, Quote>;
@@ -41,7 +42,7 @@ const g = globalThis as unknown as { __pdqDb?: DB };
 function load(): DB {
   if (g.__pdqDb) return g.__pdqDb;
   try { g.__pdqDb = { ...empty(), ...JSON.parse(fs.readFileSync(file(), "utf8")) }; }
-  catch { g.__pdqDb = empty(); }
+  catch (err) { if ((err as NodeJS.ErrnoException).code !== "ENOENT") throw err; g.__pdqDb = empty(); }
   return g.__pdqDb!;
 }
 
@@ -55,9 +56,15 @@ function persist(db: DB) {
 /** Synchronous read-modify-write. Node runs this without interleaving, so it is atomic per process. */
 export function tx<T>(fn: (db: DB) => T): T {
   const db = load();
-  const r = fn(db);
-  persist(db);
-  return r;
+  try {
+    const result = fn(db);
+    persist(db);
+    return result;
+  } catch (error) {
+    // Never expose a partial mutation after validation or a disk write fails.
+    delete g.__pdqDb;
+    throw error;
+  }
 }
 
 export function read<T>(fn: (db: DB) => T): T {

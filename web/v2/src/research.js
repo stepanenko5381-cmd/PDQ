@@ -79,19 +79,6 @@ function inspectHour(i){
  document.querySelectorAll('#plot button').forEach((b,k)=>b.setAttribute('aria-pressed',k===i))
  $('#readout').innerHTML=`<div><small>${date(r)} UTC · ${dir(r)}</small><strong>${usd(r[4])} → ${usd(r[5])}</strong></div><button onclick="selectHour(${ordered.indexOf(r)});go(2)">${resultText(r)} · Replay ↗</button>`
 }
-function auditView(){
- const f=feed.latest,s=feed.stats
- if(!s||!f)return '<p>Engine unavailable. The archive is still accessible.</p>'
- const delay=Math.round((Date.parse(f.received_at)-Date.parse(f.period_start))/1000)
- const proof=escapeText(f.proof_state||'UNVERIFIED')
- return `<div class="printHead"><span>${feed.offline||feed.stale?'Saved':'Latest'} / BTC–USDT</span><span>${escapeText(f.period_start.slice(0,10))}</span></div>
- <div class="printCall">${escapeText(f.direction||'—')} <span>${escapeText(f.period_start.slice(11,16))} UTC</span></div>
- ${line('Reference',f.reference_price?usd(f.reference_price):'—')}
- ${line('Received after open',Number.isFinite(delay)?delay+' s':'—')}
- ${line('Publication',escapeText(f.publication||'—').replace('_',' '))}
- ${line('Solana proof',proof)}
- <div class="printBottom"><div><small>Engine feed</small><br>${s.verified_on_chain} verified / ${s.published} published</div><span class="stampMark">${proof}</span></div>`
-}
 function research(){
  return `<div class="research">
  <section id="system" class="essay anatomy"><canvas id="cell" width="1200" height="1200" aria-label="Seven neural branches converge into a single signal"></canvas>
@@ -104,7 +91,7 @@ function research(){
  <section class="essay trace" id="chart"><div class="chartSwitch"><button aria-pressed="true" onclick="switchRecord(false)">This hour, <i>live.</i></button><button aria-pressed="false" onclick="switchRecord(true)">The record</button></div>${livePanel()}<div id="past" hidden><div class="scoreHead"><div class="sampleChoices">${['Latest','All hours','Filtered','Filter + 15m'].map((name,i)=>`<button onclick="sampleView(${i})">${name}</button>`).join('')}</div></div>
  <div class="recordBody"><div><small>Direction accuracy</small><div id="sampleRead" aria-live="polite"></div></div><div class="strip"><small>Up to 24 closes in selection · Choose an hour</small><div id="plot"></div><div id="readout"></div></div></div>
  <details><summary>How to read these figures</summary><p>Latest uses the last 24 closed records. The other selections compare the same historical export. Filtered keeps hours that passed the entry check. Filter + 15m also requires confirmation. A smaller sample can score higher while covering fewer hours. Each bar shows the relative closing price, with a check for a correct direction and a cross for a miss. These percentages measure direction only.</p></details></div></section>
- <section class="essay audit"><div><small>Publication & verification</small><h2>On time<i>?</i><br>On chain<i>?</i></h2><p>Two clocks start when the hour opens. PDQ accepts a forecast for scoring within <strong>120 seconds</strong>. A timely Solana proof requires confirmation within <strong>60 seconds</strong>.</p><p>A pending record has no confirmed proof yet. Even a verified forecast can get the direction wrong.</p><a href="#archive">See the archive ↗</a></div>
+ <section class="essay audit" id="verification"><div><small>Publication & verification</small><h2>On time<i>?</i><br>On chain<i>?</i></h2><p>Both clocks start at the hour. PDQ has <strong>120 seconds</strong> to receive a call for scoring. Solana has <strong>60 seconds</strong> to confirm a timely proof.</p><p>A call can arrive on time while its proof is still pending. The closing price decides whether the call was right.</p><a href="#archive">See the archive ↗</a></div>
  <div id="auditRead">${auditView()}</div></section></div>`
 }
 function initResearch(){

@@ -1,6 +1,6 @@
 function setTheme(theme){
  document.documentElement.dataset.theme=theme
- try{localStorage.setItem('pdq-theme',theme)}catch{}
+ try{if(localStorage.getItem('pdq-notice')==='remember')localStorage.setItem('pdq-theme',theme)}catch{}
  document.querySelectorAll('.themeKey').forEach(b=>b.setAttribute('aria-pressed',theme==='light'))
  if($('#curve'))renderMarket()
 }
@@ -22,7 +22,7 @@ async function showWallet(){
  popup('Connect wallet',walletBox(false).replace('<h3>Sign in</h3>',''))
  }
 }
-api('/api/v1/account').then(data=>{account=data;signedIn=true;if($('.walletKey'))$('.walletKey').textContent='Portfolio ↗'}).catch(()=>{})
+api('/api/v1/auth/me').then(data=>{if(!data.wallet)return;signedIn=true;if($('.walletKey'))$('.walletKey').textContent='Portfolio ↗'}).catch(()=>{})
 const faqTopics=[
  ['Forecasts',[
  ['What does PDQ predict?','Seven models estimate whether Bitcoin will close above or below its Binance BTC/USDT opening price one hour later. The public signal gives a direction, with no price target.'],
@@ -33,7 +33,7 @@ const faqTopics=[
  ['Access',[
  ['Do I need a wallet?','The live chart and archive are public. Press Connect wallet and pick a Solana wallet (Phantom, Solflare, Backpack) or an Ethereum wallet (MetaMask and others) to open your portfolio. Each address has its own account.'],
  ['What am I signing?','The wallet signs a one-time login message. Check the website address in the prompt. The session lasts 7 days and you can sign out earlier.'],
- ['How does Early Access work here?','Early Access is $10 in SOL for 30 days, paid once from a Solana wallet in your portfolio. It unlocks every model\'s confidence, the filters and the entry decision for each hour. It does not renew automatically. The site never takes deposits or moves your funds.'],
+ ['How does Early Access work here?','Early Access is '+priceLabel+', paid once from a Solana wallet in your portfolio. It unlocks every model\'s confidence, the filters and the entry decision for each hour. It does not renew automatically. The site never takes deposits or moves your funds.'],
  ['Where do I get support?','Open Support in your portfolio. Requests are stored in the inbox for this version of PDQ. Never include a recovery phrase.']
  ]],
  ['Verification',[
@@ -50,13 +50,10 @@ const faqTopics=[
 function faq(){
  return `<section class="questions chapter"><div class="split"><div><h2>Ask <em>PDQ.</em></h2>
  <div class="topics">${faqTopics.map(([name],i)=>`<button onclick="category(${i})" aria-pressed="${!i}">${name}</button>`).join('')}</div>
- <button class="cta" onclick="login(4)">Support ${arrow()}</button></div>
+ <canvas class="voice" aria-hidden="true"></canvas><button class="cta" onclick="login(4)">Contact support ${arrow()}</button></div>
  <div class="answers">${questionsFor(0)}</div></div></section>`
-}
-function questionsFor(n){
- return faqTopics[n][1].map(([q,a],i)=>`<div class="answer shown"><button aria-expanded="${!i}" aria-controls="answer${i}" onclick="answer(this,${i})">${q}<i></i></button><div id="answer${i}" aria-hidden="${!!i}"><div><p>${a}</p></div></div></div>`).join('')
 }
 function category(n){
  document.querySelectorAll('.topics button').forEach((b,i)=>b.setAttribute('aria-pressed',i===n))
- $('.answers').innerHTML=questionsFor(n)
+ $('.answers').innerHTML=questionsFor(n);$('.voice').dataset.pitch=n+1
 }

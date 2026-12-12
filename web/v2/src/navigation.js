@@ -44,7 +44,7 @@ function route(){halt();
  }else{
  start()
  main.insertAdjacentHTML('beforeend',research()+faq());initResearch()
- if(['system','chart'].includes(path))$('#'+path).scrollIntoView({behavior:'instant'})
+ if(['system','chart','verification'].includes(path))$('#'+path).scrollIntoView({behavior:'instant'})
  else if(pendingScene){scrollTo({top:journeyRange()*pendingScene/3,behavior:'instant'});pendingScene=0}
  }
  main.insertAdjacentHTML('beforeend',footer());animateClosing();connectArt()

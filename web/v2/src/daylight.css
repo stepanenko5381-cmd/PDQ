@@ -1,0 +1,75 @@
+/* Paper, carbon, vermilion. Separate interactive ink from the brighter print pigment. */
+html[data-theme=light]{color-scheme:light;background:#faf9f5}
+html[data-theme=light] :is(body,.desk,.paper){
+ --bg:#faf9f5;--ink:#211f1e;--muted:#58544e;--accent:#bb350e;--pigment:#f3531c;
+ --stock:#efede7;--hair:#27221e38;--gain:#086343;--loss:#bd2a15;
+ color:var(--ink);background:var(--bg)
+}
+html[data-theme=light] :focus-visible{outline:2px solid #a3300e;outline-offset:4px}
+html[data-theme=light] :is(.brand,.logo,.endIntro) svg{fill:var(--ink)}
+html[data-theme=light] :is(.brand,.logo,.endIntro) svg [fill="#ff9b23"]{fill:var(--pigment)}
+html[data-theme=light] .tape{color:#fcfaf3;background:#221f1c}
+html[data-theme=light] .tapeRun strong{color:#ff9961}
+html[data-theme=light] .tapeRun span:before{color:#ff733a}
+html[data-theme=light] .synapse .pin{background:var(--bg)}
+html[data-theme=light] .pin:before{background:none}
+html[data-theme=light] .pin:after{mix-blend-mode:multiply;opacity:.36}
+html[data-theme=light] .themeKey svg{transform:rotate(180deg)}
+html[data-theme=light] .walletKey{color:var(--ink);border-color:var(--pigment)}
+html[data-theme=light] .walletKey:hover{color:var(--accent)}
+html[data-theme=light] .intro h1 svg+svg{color:#df3f10}
+html[data-theme=light] .introline svg{color:var(--pigment)}
+html[data-theme=light] .act p{color:#48433f;letter-spacing:-.015em;line-height:1.4}
+html[data-theme=light] .act .cta{border-color:var(--pigment)}
+html[data-theme=light] .act .arr{color:var(--accent)}
+html[data-theme=light] .rail{color:#332e28}
+html[data-theme=light] #steps button{opacity:1;color:#66625d}
+html[data-theme=light] #steps .here{color:var(--accent)}
+html[data-theme=light] .anatomy{background:#ff8553;--accent:#381605}
+html[data-theme=light] .anatomy .phase :is(button:hover,[aria-pressed=true]){color:#fffaf5}
+html[data-theme=light] .trace{background:white;color:var(--ink)}
+html[data-theme=light] .trace :is(.scoreHead,#readout,summary){border-color:var(--hair)}
+html[data-theme=light] .trace .sampleChoices button{color:var(--muted)}
+html[data-theme=light] .trace .sampleChoices :is([aria-pressed=true],button:hover){color:var(--accent)}
+html[data-theme=light] :is(#sampleRead p,.trace details p,.chartSwitch button[aria-pressed=false]){color:var(--muted)}
+html[data-theme=light] .liveNumbers div:first-child b{color:var(--accent)}
+html[data-theme=light] .keyline button:before{border-color:#81655b;opacity:1;border-top-style:dotted}
+html[data-theme=light] #cross{color:white}
+html[data-theme=light] .audit{background:#eeeae2;--accent:#b62f0c}
+html[data-theme=light] #auditRead{background:#fffefa;box-shadow:0 2px 3px #36221111,0 18px 32px -16px #31241630}
+html[data-theme=light] .questions{background:var(--bg)}
+html[data-theme=light] .questions :is(em,.topics [aria-pressed=true]){color:var(--accent)}
+html[data-theme=light] .baseEnd{background:#e9e7e1;border-color:var(--hair);color:var(--ink)}
+html[data-theme=light] .endWater{color:#492b14;opacity:.058}
+html[data-theme=light] :is(.endIntro p,.endCols nav a,.endCols nav button,.endLine){color:#49443e;border-color:var(--hair)}
+html[data-theme=light] .endCols nav :is(a,button):hover{color:var(--accent)}
+html[data-theme=light] :is(.notice,dialog){background:white;box-shadow:0 14px 45px #311d0a1c;color:var(--ink)}
+html[data-theme=light] dialog::backdrop{background:#30271d60;backdrop-filter:blur(5px)}
+html[data-theme=light] .access{background:var(--bg)}
+html[data-theme=light] .wallets .wallet small{opacity:1;color:var(--muted)}
+html[data-theme=light] .wallets .wallet:hover{background:#fff4ec;border-color:var(--pigment);color:var(--ink)}
+html[data-theme=light] .btn{color:white}
+html[data-theme=light] .desk aside{background:var(--stock)}
+html[data-theme=light] .desk .tabs .active{background:#ffffffb0;color:var(--accent);text-decoration:none;box-shadow:inset 3px 0 var(--pigment)}
+html[data-theme=light] .desk .card{border-color:#28221b66}
+html[data-theme=light] .desk :is(textarea,input){background:white}
+html[data-theme=light] .desk .avatar{background:transparent;color:var(--ink)}
+html[data-theme=light] .desk .synaptic{color:var(--accent)}
+html[data-theme=light] .archive tbody tr:hover{background:#f4eee6}
+html[data-theme=light] .archive .chosen{background:#ffffffb0}
+html[data-theme=light] .archive :is(select,input){color:var(--ink);background:white}
+html[data-theme=light] .bar>div>div{background:#e34916}
+html[data-theme=light] dialog #signin>small:first-child{display:none}
+html[data-theme=light] .questions .topics{margin-bottom:24px}
+html[data-theme=light] .questions .cta{color:var(--accent)}
+html[data-theme=light] .desk .tabs button{min-height:42px}
+html[data-theme=light] .desk .tabs button:hover{background:#ffffff85}
+html[data-theme=light] .archive .steps button:focus-visible{outline-offset:0}
+@media(max-width:540px){
+ html[data-theme=light] .archive>p:first-of-type{font-size:14px;line-height:1.5;margin:12px 0 20px;text-wrap:balance}
+ html[data-theme=light] .desk .tabs button:last-child:nth-child(3n+1){grid-column:1/-1}
+ html[data-theme=light] .desk .tabs .active{box-shadow:inset 0 -2px var(--pigment)}
+ html[data-theme=light] .wallets .wallet{min-height:56px;padding-block:10px}
+ html[data-theme=light] .questions .topics{margin-bottom:16px}
+ html[data-theme=light] .anatomy #cell{mask-image:linear-gradient(black 68%,transparent 91%)}
+}

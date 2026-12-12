@@ -51,6 +51,7 @@ function renderMarket(){
  status.textContent=(price?'Updated '+utc(quoteNow.time):'Last point '+utc(pts.at(-1)[0]))+' UTC'+(showPool&&!pool.length?' · Orca unavailable':'')
  const low=Math.min(...vals),high=Math.max(...vals),span=high-low||1,W=w-(w<500?53:72),H=h-68
  const X=t=>(t-from)/(3*hourMs)*W,Y=p=>36+(high-p)/span*H
+ if(light){a.fillStyle="#fff2e9";a.fillRect(X(start),21,W-X(start),h-43)}
  a.lineWidth=1
  for(let i=0;i<=4;i++){
  const v=low+i*span/4
@@ -70,7 +71,8 @@ function renderMarket(){
  for(const [t,v] of points){if(t-prev>100000)a.moveTo(X(t),Y(v));else a.lineTo(X(t),Y(v));prev=t}
  a.strokeStyle=col;a.lineWidth=l;a.stroke()
  }
- trace(pool,ink+'80',1.4);trace(pts,ink,1.8)
+ if(light)a.setLineDash([2,3])
+ trace(pool,light?'#81655b':ink+'80',light?1.6:1.4);a.setLineDash([]);trace(pts,ink,light?2:1.8)
  const last=pts.at(-1)
  circle(a,X(last[0]),Y(last[1]),4,accent)
  const tip=$('#cross')

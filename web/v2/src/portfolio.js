@@ -4,7 +4,7 @@ function dash(){
  document.title='PDQ · '+names[tab]
 
  main.innerHTML=`<div class="desk ${narrow?'slim':''}"><aside><a class="logo" href="#home">${mark}</a>${B?'':'<button class="fold" aria-label="Toggle sidebar" onclick="narrow=!narrow;document.querySelector(\'.desk\').classList.toggle(\'slim\')">⇆</button>'}<div class="tabs">${names.map((v,i)=>`<button title="${v}" class="${tab===i?'active':''}" onclick="location.hash=accountUrl(${i})"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="${icons[i]}"/></svg>${v}</button>`).join('')}</div><a href="#home">← Home</a></aside>
- <article><div class="row title"><div><small>${who()}</small><h1>${names[tab]}</h1></div><div class="row">${themeButton()}<button class="btn primary" onclick="login(3)">Wallet</button><button class="avatar" aria-label="Account" onclick="login(5)">↗</button></div></div>
- <div id="content"></div><p class="note">Wallet holdings and managed capital are reported separately. All times UTC.</p><div class="row deskfoot"><a href="#risk">Risk & data</a><a href="#privacy">Privacy</a><button onclick="signOut()">Sign out ↗</button></div></article></div>`
+ <article><div class="row title"><div><small>${who()}</small><h1>${names[tab]}</h1></div><div class="row"><button onclick="openDesk()" aria-label="Refresh portfolio">↻</button>${themeButton()}<button class="btn primary" onclick="login(3)">Wallet</button><button class="avatar" aria-label="Account" onclick="login(5)">↗</button></div></div>
+ <div id="content"></div><p class="note">Wallet holdings and managed capital are reported separately. All times UTC.</p><div class="row deskfoot"><a href="#risk">Risk & data</a><a href="#terms">Terms</a><a href="#cookies">Cookies</a><a href="#refunds">Refunds</a><a href="#privacy">Privacy</a><button onclick="signOut()">Sign out ↗</button></div></article></div>`
  renderDesk();connectArt()
 }

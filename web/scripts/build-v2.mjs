@@ -6,12 +6,12 @@ import { fileURLToPath } from "node:url";
 
 const web = join(dirname(fileURLToPath(import.meta.url)), ".."), v2 = join(web, "v2"), src = join(v2, "src"), assets = join(v2, "assets");
 const read = (...p) => readFileSync(join(...p), "utf8");
-let css = read(src, "style.css") + read(src, "site.css");
+let css = read(src, "style.css") + read(src, "site.css") + read(src, "daylight.css") + read(src, "finish.css");
 for (const f of readdirSync(assets).filter(f => f.endsWith(".woff2"))) css = css.replaceAll(`{{${f}}}`, readFileSync(join(assets, f)).toString("base64"));
 const [, ...lines] = read(web, "public/data/engine-history.csv").trim().split(/\r?\n/);
 // [hour "YYYY-MM-DD HH", up, filter, m15, open, close, correct|null], newest first
 const rows = lines.map(l => l.split(",")).map(([a, , c, d, e, f, g, , i]) => [a.slice(0, 13).replace("T", " "), +(c === "UP"), +d, +e, +f, +g, i ? +i : null]).reverse();
-const order = ["config", "feed", "archive", "portfolio", "motion", "story", "neuron", "site", "cash", "research", "market", "controls", "navigation"];
+const order = ["config", "feed", "archive", "portfolio", "motion", "story", "daylight", "neuron", "site", "cash", "research", "market", "controls", "closing", "workspace", "navigation"];
 let js = "const B=true,snapshot=/*SERVER*/null,historyRows=" + JSON.stringify(rows) + ";\n" + order.filter(n => { try { read(src, n + ".js"); return true; } catch { return false; } }).map(n => read(src, n + ".js")).join("");
 js = js.replace("{{LOGO}}", read(assets, "PDQ-Core.svg").trim());
 const html = read(src, "template.html").replace("{{CSS}}", () => css).replace("{{JS}}", () => js);

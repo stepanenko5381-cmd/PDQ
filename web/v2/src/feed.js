@@ -15,4 +15,4 @@ function liveDetail(){
  const f=feed.latest,s=feed.stats
  popup('Neural signal',f?'<p>'+liveLabel()+'</p>'+line('Hour · UTC',escapeText(f.period_start.slice(0,16)))+line('Reference',f.reference_price?usd(f.reference_price):'—')+line('Direction',escapeText(f.direction||'—'))+line('Publication',escapeText(f.publication))+line('Proof',escapeText(f.proof_state))+line('Engine accuracy',s.correct+' / '+s.resolved)+'<p>Live feed only. Late and pending calls are excluded from accuracy. Reload to refresh the full archive.</p><button class="cta" onclick="location.reload()">Refresh ↗</button>':'<p>Engine unavailable. The saved archive is still available.</p>')
 }
-setInterval(async()=>{try{feed=await api('/api/v1/feed')}catch{feed.offline=true}document.querySelectorAll('.pulse').forEach(e=>e.textContent=liveLabel())},60000)
+setInterval(async()=>{try{feed=await api('/api/v1/feed')}catch{feed.offline=true}const sheet=$('#auditRead');if(sheet&&sheet.dataset.last!==auditView()){sheet.dataset.last=auditView();sheet.innerHTML=sheet.dataset.last}document.querySelectorAll('.pulse').forEach(e=>e.textContent=liveLabel())},60000)
