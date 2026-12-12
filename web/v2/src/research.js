@@ -69,7 +69,7 @@ function sampleView(i){
  const s=sampleList[i]
  trail=s.slice(0,24).reverse()
  document.querySelectorAll('.sampleChoices button').forEach((b,k)=>b.setAttribute('aria-pressed',k===i))
- $('#sampleRead').innerHTML='<div class="rate">'+accuracy(s)+'<i>%</i>'+'</div><div class="scoreline">'+fmt(s.filter(r=>r[6]).length)+' correct / '+fmt(s.length)+' scored</div><p>'+(i?'15 Sep – 8 Dec 2026 · '+(100*s.length/sampleList[1].length).toFixed(1)+'% of scored hours.':'Latest 24 closed records · Flat closes excluded.')+'</p>'
+ $('#sampleRead').innerHTML='<div class="rate">'+accuracy(s)+'<i>%</i>'+'</div><div class="scoreline">'+fmt(s.filter(r=>r[6]).length)+' correct / '+fmt(s.length)+' scored</div><p>'+(i?'15 Sep – 8 Dec 2026 export · '+(100*s.length/sampleList[1].length).toFixed(1)+'% of scored hours.':'Latest 24 closed records · Flat closes excluded.')+'</p>'
  const high=Math.max(...trail.map(r=>r[5])),low=Math.min(...trail.map(r=>r[5]))
  $('#plot').innerHTML=trail.map((r,k)=>`<button style="--height:${16+78*(r[5]-low)/(high-low||1)}%;--lag:${k*19}ms" onpointerenter="if(event.pointerType==='mouse')inspectHour(${k})" onfocus="inspectHour(${k})" onclick="inspectHour(${k})" aria-label="${date(r)} UTC · ${resultText(r)}"><i></i><b>${r[6]?'✓':'×'}</b></button>`).join('')
  inspectHour(trail.length-1)

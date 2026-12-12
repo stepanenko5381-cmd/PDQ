@@ -13,6 +13,7 @@ function tapeUpdate(){
  const f=currentCall(),q=latestPrice()
  const list=[['BTC / USDT',q?usd(q):'—'],['Hourly call',f?utc(f.period_start)+' UTC · '+escapeText(f.direction):'Waiting'],['Reference',f?.reference_price?usd(f.reference_price):'—']]
  if(perps&&Number.isFinite(perps.funding_oi_weighted_pct)&&Number.isFinite(perps.open_interest_usd))list.push(['Funding · CoinGecko',perps.funding_oi_weighted_pct.toFixed(4)+'%'],['Open interest','$'+(perps.open_interest_usd/1e9).toFixed(2)+'B'])
+ if(betRate())list.push(['Polymarket · real bets',betRate()+'% won · '+(betInfo.summary.pnl>0?'+':'')+usd(betInfo.summary.pnl)])
  list.push(['Last 24 closed · Accuracy',accuracy(sampleList[0])+'%'],['Archive · Filter + M15',accuracy(sampleList[3])+'%'])
  const row=list.map(([a,b])=>'<span>'+a+' <strong>'+b+'</strong></span>').join('')
  el.innerHTML='<div>'+row+'</div><div aria-hidden="true">'+row+'</div>'
@@ -20,7 +21,7 @@ function tapeUpdate(){
 function livePanel(){
  return `<div id="livePanel"><div class="liveNumbers"></div>
  <div class="chartbox"><canvas tabindex="0" aria-label="Minute prices for BTC. Use arrow keys to inspect." id="curve"></canvas><output id="cross" hidden></output></div>
- <div class="keyline"><span>Binance spot</span><button onclick="showPool=!showPool;renderMarket()" aria-pressed="true">Orca · cbBTC/USDC</button><span>Hourly reference</span><span id="fresh"></span></div></div>`
+ <div class="keyline"><span>Binance spot</span><button onclick="showPool=!showPool;renderMarket()" aria-pressed="true">Orca · cbBTC/USDC</button><span>Hourly reference</span><span class="betKey">◆ Polymarket bet</span><span id="fresh"></span></div></div>`
 }
 function switchRecord(old){
  $('#livePanel').hidden=old
@@ -73,6 +74,14 @@ function renderMarket(){
  }
  if(light)a.setLineDash([2,3])
  trace(pool,light?'#81655b':ink+'80',light?1.6:1.4);a.setLineDash([]);trace(pts,ink,light?2:1.8)
+ for(const b of realBets){
+ const t0=Date.parse(b[0].replace(' ','T')+':00:00Z'),t=t0+Math.max(0,b[5])*60000
+ if(t<from||t>now)continue
+ const near=pts.reduce((best,p)=>Math.abs(p[0]-t)<Math.abs(best[0]-t)?p:best,pts[0])
+ const x=X(t),y=Y(near[1]),c=b[6]==null?accent:b[6]?(light?'#1f7a4a':'#6fdc9a'):(light?'#b3261e':'#ff6b5e')
+ a.fillStyle=c;a.beginPath();a.moveTo(x,y-7);a.lineTo(x+6,y);a.lineTo(x,y+7);a.lineTo(x-6,y);a.closePath();a.fill()
+ label('BET '+(b[1]?'↑':'↓')+' $'+Math.round(b[3])+' @'+b[2].toFixed(2)+(b[6]==null?'':b[6]?' WON':' LOST'),x+3,h-28,c)
+ }
  const last=pts.at(-1)
  circle(a,X(last[0]),Y(last[1]),4,accent)
  const tip=$('#cross')

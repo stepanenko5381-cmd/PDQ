@@ -11,7 +11,7 @@ for (const f of readdirSync(assets).filter(f => f.endsWith(".woff2"))) css = css
 const [, ...lines] = read(web, "public/data/engine-history.csv").trim().split(/\r?\n/);
 // [hour "YYYY-MM-DD HH", up, filter, m15, open, close, correct|null], newest first
 const rows = lines.map(l => l.split(",")).map(([a, , c, d, e, f, g, , i]) => [a.slice(0, 13).replace("T", " "), +(c === "UP"), +d, +e, +f, +g, i ? +i : null]).reverse();
-const order = ["config", "feed", "archive", "portfolio", "motion", "story", "daylight", "neuron", "site", "cash", "research", "market", "controls", "closing", "workspace", "navigation"];
+const order = ["config", "feed", "archive", "portfolio", "motion", "story", "daylight", "neuron", "site", "cash", "research", "market", "bets", "controls", "closing", "workspace", "navigation"];
 let js = "const B=true,snapshot=/*SERVER*/null,historyRows=" + JSON.stringify(rows) + ";\n" + order.filter(n => { try { read(src, n + ".js"); return true; } catch { return false; } }).map(n => read(src, n + ".js")).join("");
 js = js.replace("{{LOGO}}", read(assets, "PDQ-Core.svg").trim());
 const html = read(src, "template.html").replace("{{CSS}}", () => css).replace("{{JS}}", () => js);
