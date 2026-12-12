@@ -12,6 +12,7 @@ export async function POST(req: Request) {
   if (!sameOrigin(req)) return err(403, "bad_origin");
   const wallet = await currentWallet();
   if (!wallet) return err(401, "not_signed_in");
+  if (wallet.startsWith("0x")) return err(400, "solana_wallet_required", "Early Access is paid in SOL: sign in with a Solana wallet");
   if (!config.treasury) return err(503, "treasury_not_configured");
   let price: number;
   try { price = await solUsd(); } catch { return err(503, "price_unavailable"); }

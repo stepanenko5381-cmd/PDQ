@@ -17,6 +17,10 @@ export interface Subscription { wallet: string; expires_at: string; updated_at: 
 export interface IngestAttempt { at: string; status: number; result: string; event_type?: string; event_id?: string; forecast_id?: string }
 export interface IngestLog { accepted: number; duplicates: number; tests?: number; rejected: number; since: string; last_accepted?: IngestAttempt; last_rejected?: IngestAttempt; recent: IngestAttempt[] }
 
+/** Managed-account movement, imported by the operator (never by the user). Cents, signed: deposit > 0, withdrawal < 0, trade = gross realized result. */
+export interface LedgerEntry { id: string; owner: string; stamp: number; kind: "deposit" | "withdrawal" | "trade"; symbol: string; usd_cents: number; fee_cents: number }
+export interface Ticket { owner: string; created: number; body: string; status: "Open" | "Answered" | "Closed" }
+
 interface DB {
   forecasts: Record<string, ForecastRecord>;
   nonces: Record<string, Nonce>;
@@ -25,6 +29,8 @@ interface DB {
   subscriptions: Record<string, Subscription>;
   context?: Record<string, Snapshot>;
   ingest?: IngestLog;
+  ledger?: Record<string, LedgerEntry>;
+  tickets?: Ticket[];
 }
 
 const empty = (): DB => ({ forecasts: {}, nonces: {}, quotes: {}, payments: {}, subscriptions: {} });

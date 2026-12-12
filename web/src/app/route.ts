@@ -1,0 +1,25 @@
+// The site: one HTML document (web/v2, built by scripts/build-v2.mjs) with this hour's state injected server-side.
+import { toPublic } from "@/lib/dto";
+import { latest, prepare, records, stats } from "@/lib/feed";
+import { LEGAL } from "@/lib/legal";
+import { publishedOnTime } from "@/lib/proof";
+import { V2_HTML } from "@/generated/v2-html";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const CSP = "default-src 'none'; connect-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; font-src data:; manifest-src 'self'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'";
+
+export async function GET() {
+  await prepare();
+  // Live archive rows after the exported log: engine, on time, resolved. [hour, up, filter, m15, ref, close, correct|null, proof]
+  const rows = records().filter(r => r.source === "engine" && publishedOnTime(r)).map(toPublic)
+    .filter(f => (f.direction === "UP" || f.direction === "DOWN") && ["CORRECT", "INCORRECT", "FLAT"].includes(f.outcome.status) && Number.isFinite(f.reference_price) && Number.isFinite(f.outcome.close_price))
+    .map(f => [f.period_start.slice(0, 13).replace("T", " "), +(f.direction === "UP"), null, null, f.reference_price, f.outcome.close_price, f.outcome.status === "FLAT" ? null : +(f.outcome.status === "CORRECT"), f.proof_state]);
+  const r = latest();
+  const feed = { latest: r ? toPublic(r) : null, stale: r ? Date.parse(r.event.timestamps.period_end) <= Date.now() : null, stats: stats(null), updated: Date.now() };
+  const inject = JSON.stringify({ rows, feed, legal: LEGAL }).replaceAll("<", "\\u003c");
+  return new Response(V2_HTML.replace("/*SERVER*/null", () => inject), {
+    headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "private, no-store", "Content-Security-Policy": CSP, "Referrer-Policy": "strict-origin-when-cross-origin", "X-Content-Type-Options": "nosniff" },
+  });
+}

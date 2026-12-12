@@ -13,6 +13,7 @@ export async function POST(req: Request) {
   if (!sameOrigin(req)) return err(403, "bad_origin");
   const wallet = await currentWallet();
   if (!wallet) return err(401, "not_signed_in");
+  if (wallet.startsWith("0x")) return err(400, "solana_wallet_required", "Early Access is paid in SOL: sign in with a Solana wallet");
   const { quote_id, signature } = await req.json().catch(() => ({}));
   if (typeof quote_id !== "string" || typeof signature !== "string" || !/^[1-9A-HJ-NP-Za-km-z]{64,90}$/.test(signature)) return err(400, "bad_request");
 
