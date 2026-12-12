@@ -42,6 +42,7 @@ function route(){halt();
  document.title='PDQ · '+path[0].toUpperCase()+path.slice(1)
  main.innerHTML=topbar()+(path==='method'?method():path==='faq'?faq():POLICIES.includes(path)?info(path):access(path==='register'))
  }else{
+ if(path==='compass'||path==='direction')pendingScene=path==='compass'?2:1
  start()
  main.insertAdjacentHTML('beforeend',research()+faq());initResearch()
  if(['system','chart','verification'].includes(path))$('#'+path).scrollIntoView({behavior:'instant'})

@@ -2,7 +2,7 @@ const hourMs=3600000,utc=t=>new Date(t).toISOString().slice(11,16)
 let marketSeries,quoteNow,perps,showPool=true,slotHistory=[],hoverX=null
 function currentCall(){
  const f=feed.latest
- return f?.available&&!feed.offline&&!feed.stale&&Date.parse(f.period_start)<=Date.now()&&Date.parse(f.period_end)>Date.now()?f:null
+ return f?.available&&['UP','DOWN'].includes(f.direction)&&Date.parse(f.period_end)-Date.parse(f.period_start)===3600000&&!feed.offline&&!feed.stale&&Date.parse(f.period_start)<=Date.now()&&Date.parse(f.period_end)>Date.now()?f:null
 }
 function latestPrice(){
  return quoteNow?.reference&&Math.abs(Date.now()-Date.parse(quoteNow.time))<40000?quoteNow.reference.price:null
@@ -11,7 +11,7 @@ function tapeUpdate(){
  const el=$('.tapeRun')
  if(!el)return
  const f=currentCall(),q=latestPrice()
- const list=[['BTC / USDT',q?usd(q):'—'],['Hourly call',f?utc(f.period_start)+' UTC · '+escapeText(f.direction):'Waiting'],['Reference',f?.reference_price?usd(f.reference_price):'—']]
+ const list=[['BTC / USDT',q?usd(q):'—'],['Hourly call',f?localHM(Date.parse(f.period_start))+' local · '+escapeText(f.direction):'Waiting'],['Reference',f?.reference_price?usd(f.reference_price):'—']]
  if(perps&&Number.isFinite(perps.funding_oi_weighted_pct)&&Number.isFinite(perps.open_interest_usd))list.push(['Funding · CoinGecko',perps.funding_oi_weighted_pct.toFixed(4)+'%'],['Open interest','$'+(perps.open_interest_usd/1e9).toFixed(2)+'B'])
  if(betRate())list.push(['Polymarket · real bets',betRate()+'% won · '+(betInfo.summary.pnl>0?'+':'')+usd(betInfo.summary.pnl)])
  list.push(['Last 24 closed · Accuracy',accuracy(sampleList[0])+'%'],['Archive · Filter + M15',accuracy(sampleList[3])+'%'])

@@ -64,7 +64,7 @@ function neuron(){
  return ordered[i]&&subset(ordered[i],bunch)?i:-1
  }
  if(Math.abs(scene-2)>.08||Math.hypot(dx,dy)>308||Math.hypot(dx,dy)<94)return -1
- return index-((index+offset)%24)+(Math.round((Math.atan2(dy,dx)+PI/2)*24/tau)+24)%24
+ return dialSlots[(Math.round((Math.atan2(dy,dx)+PI/2)*24/tau)+24)%24]
  }
  inspector(c,e=>scene>2.94?ordered[locate(e)]:null)
  c.addEventListener('click',e=>{
@@ -75,12 +75,12 @@ function neuron(){
  modal.append(replayButton)
  }
  })
- const pick=e=>{let i=locate(e);if(scene<2.1&&i!==index)selectHour(i)}
+ const pick=e=>{let i=locate(e);if(scene<2.1){if(i==='live'){if(!following)followHour()}else if(following||i!==index)selectHour(i)}}
  c.onpointerdown=e=>{drag=true;pick(e)}
  c.onpointermove=e=>{if(drag)pick(e)}
  c.onpointerup=c.onpointerleave=c.onpointercancel=()=>drag=false
  engine(c,(a,W,H,m,t,x,y,p,page)=>{
- let f=ease(p),g=ease(p-1),h=ease(p-2),r=ordered[index],z=m?Math.min(W*1.22,H*.58):Math.min(W*.598,H*.98)
+ let f=ease(p),g=ease(p-1),h=ease(p-2),z=m?Math.min(W*1.22,H*.58):Math.min(W*.598,H*.98)
  let cx=m?W*.5:W*(.739-.48*f+.46*g-.46*h),cy=m?H*(.33-.035*g):H*.505
  let unit=lerp(z/800,Math.min(W/(m?745:1460),H/(m?1540:875)),g)
  field=[cx,cy,unit]
@@ -131,12 +131,13 @@ function neuron(){
  }
  a.restore()
  }
- let slot=(index+offset)%24,first=index-slot
+ let slot=dialHour
  rot=reduce?slot:rot+(((slot-rot+36)%24)-12)*.16
  const phi=rot*tau/24-PI/2,amber=day?'#c63709':'#ffa522',paper=day?'#211f1d':'#fff1dc',green=day?'#09714e':'#67df91',red=day?'#d3321a':'#ff554d',dim=day?'#69645f':'#a69889',tone=b=>b?.[6]==null?dim:b[6]?green:red
  if(f>0&&g<1){
  for(let i=0;i<particles.length;i++){
- let [X,Y,u,v,ang,rad,rand]=particles[i],s=ease((f-.36)/.64),sign=r[1]?1:-1
+ let [X,Y,u,v,ang,rad,rand]=particles[i],s=ease((f-.36)/.64),sign=storyDirection==='UP'?1:-1
+ if(!storyDirection){X=cos(ang)*rad*.69;Y=sin(ang)*rad*.69}
  let [bx,by]=point(branches[i%7],(1-u)*(1-ease(f*1.48)),v,rand*6)
  let k=ease((g-.15*rand)/.85),theta=phi+tau*u*k,rr=220+v*16*(1-k)+22*rand
  let ox=lerp(lerp(bx*.84+17*v,X+sin(5*rand+t)*4,s),rr*cos(theta),k)
@@ -158,7 +159,7 @@ function neuron(){
  path(a,[[cos(q)*249,sin(q)*249],[cos(q)*v,sin(q)*v]],i%10?dim:paper,i%10?1:2)
  }
  for(let j=0;j<24;j++){
- let b=ordered[first+j],q=tau*j/24-PI/2,sel=j===slot
+ let b=dialSlots[j]==='live'?(storyDirection?[null,storyDirection==='UP']:null):ordered[dialSlots[j]],q=tau*j/24-PI/2,sel=j===slot
  label(pad(j),cos(q)*272,sin(q)*272,m?21:16,sel?amber:b?paper:day?'#aaa59d':'#5b534b')
  if(!b)continue
  a.save();a.rotate(q)
@@ -172,7 +173,7 @@ function neuron(){
  }
  path(a,[[80*cos(phi),80*sin(phi)],[106*cos(phi),106*sin(phi)]],amber,2)
  circle(a,102*cos(phi),102*sin(phi),5,amber)
- label(pad(slot),0,-12,66);label('UTC',0,36,16,amber)
+ label(dialTime,0,-12,52);label(following?'LOCAL':'REPLAY',0,36,18,amber)
  label('Select an hour  /  Outward = up',0,321,m?20:15)
  a.restore()
  }
@@ -186,7 +187,7 @@ function neuron(){
  let k=ease((h-.17*col/columns)/.83),xx=lerp(v*cos(q),col*gridStep-width,k),yy=lerp(v*sin(q),(row-11.5)*14,k)
  let active=subset(b,bunch)
  a.globalAlpha=ease(h*2.5)*(active?.35+.65*ease((fade-col/170)*2):.085)
- if(j===index&&active){a.strokeStyle=paper;a.lineWidth=1.45;a.beginPath();a.arc(xx,yy,5.6,0,tau);a.stroke()}
+ if(!following&&j===index&&active){a.strokeStyle=paper;a.lineWidth=1.45;a.beginPath();a.arc(xx,yy,5.6,0,tau);a.stroke()}
  circle(a,xx,yy,2.86,tone(b))
  }
  a.globalAlpha=ease((h-.65)/.35)
