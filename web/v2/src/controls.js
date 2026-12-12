@@ -33,7 +33,7 @@ const faqTopics=[
  ['Access',[
  ['Do I need a wallet?','The live chart and archive are public. Press Connect wallet and pick a Solana wallet (Phantom, Solflare, Backpack) or an Ethereum wallet (MetaMask and others) to open your portfolio. Each address has its own account.'],
  ['What am I signing?','The wallet signs a one-time login message. Check the website address in the prompt. The session lasts 7 days and you can sign out earlier.'],
- ['How does Early Access work here?','This version uses Solana Devnet for test subscriptions. Real deposits and withdrawals are disabled. Signing in does not grant access to private model data.'],
+ ['How does Early Access work here?','Early Access is $10 in SOL for 30 days, paid once from a Solana wallet in your portfolio. It unlocks every model\'s confidence, the filters and the entry decision for each hour. It does not renew automatically. The site never takes deposits or moves your funds.'],
  ['Where do I get support?','Open Support in your portfolio. Requests are stored in the inbox for this version of PDQ. Never include a recovery phrase.']
  ]],
  ['Verification',[

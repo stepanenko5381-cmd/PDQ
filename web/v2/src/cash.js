@@ -81,18 +81,18 @@ function entries(rows){
 }
 function renderDesk(){
  const a=account,rows=a.records,trades=rows.filter(r=>r.kind==='trade'),months=Object.entries(a.months),net=trades.length?signed(a.net/100):'—'
- const chain=a.eth?'Ethereum · Mainnet':'Solana · Devnet'
+ const main=a.network==='mainnet-beta',chain=a.eth?'Ethereum · Mainnet':'Solana · '+(main?'Mainnet':'Devnet')
  const balance=card('Connected wallet','<h3>'+chain+'</h3><p class="address">'+a.owner+'</p><div id="native">Reading balance…</div><p>External holdings are excluded from managed returns.</p>')
  const signal=card('Network output','<h3><button class="pulse" onclick="liveDetail()">'+liveLabel()+'</button></h3>'+line('Last scored hour',date(log[0]))+line('Result',resultText(log[0]))+'<button class="cta" onclick="detail(0)">Trace forecast ↗</button>')
  const summary=card('Managed portfolio · USD','<div class="value">'+(rows.length?usd(a.total/100):'—')+'</div>'+line('Realized P&L',net)+line('Closed trades',trades.length)+'<p>'+(rows.length?'Settled movements only.':'No managed account activity has been imported.')+'</p>')
  const max=Math.max(1,...months.map(x=>Math.abs(x[1])))
  const chart=card('Realized P&L by month',months.length?months.map(([m,v])=>line(m,signed(v/100))+'<div style="height:5px;background:'+(v<0?'#ff654b':'#ffae42')+';width:'+Math.abs(v)*100/max+'%"></div>').join(''):'<p>Monthly results appear after the first settled trade.</p>')
  const support=card('Support inbox','<form id="ticketBox"><h3>Contact the team</h3><textarea aria-label="Message" maxlength="1200" required placeholder="Describe the issue"></textarea><p>Saved to this server. Never share a recovery phrase.</p><button class="btn">Submit request ↗</button><p role="status"></p></form>')+card('Your requests',a.tickets.map(t=>line(stamp(t.created),escapeText(t.status))+'<p class="address">'+escapeText(t.body)+'</p>').join('')||'<p>No requests yet.</p>')
- const funding=card('Funding','<p>Managed deposits and withdrawals are unavailable. Do not send funds.</p>'+entries(rows.filter(r=>r.kind!=='trade')))+(!a.eth?card('PDQ access · Devnet only','<div id="sub">Checking subscription…</div><p>Test SOL for access only. No investment credit.</p><button class="btn" onclick="quote()">Request test quote ↗</button>'):'')
+ const funding=card('Funding','<p>Managed deposits and withdrawals are unavailable. Do not send funds.</p>'+entries(rows.filter(r=>r.kind!=='trade')))+(!a.eth?card('Early Access'+(main?'':' · Devnet test'),'<div id="sub">Checking subscription…</div><p>'+(main?'$10 in SOL for 30 days, paid from this wallet. A subscription to analytics, not an investment.':'Test SOL on Devnet, for access only.')+'</p><button class="btn" onclick="quote()">'+(main?'Get Early Access':'Request test quote')+' ↗</button>'):'')
  $('#content').innerHTML='<div class="cols">'+[summary+signal+balance+chart,chart+summary,card('Closed trades',entries(trades)),balance+funding,support,balance+card('Access',line('Session','Wallet signature · 7 days')+'<button class="cta" onclick="signOut()">Sign out ↗</button>'),card('Early Access signal','<div id="premium">Loading this hour…</div>')][tab]+'</div>'
  if($('#premium'))premiumSignal($('#premium'),a)
  const native=$('#native')
- if(native)api('/api/v1/account/balance').then(x=>native.textContent=x.value+(a.eth?' ETH':' test SOL')).catch(()=>native.textContent='RPC unavailable')
+ if(native)api('/api/v1/account/balance').then(x=>native.textContent=x.value+(a.eth?' ETH':main?' SOL':' test SOL')).catch(()=>native.textContent='RPC unavailable')
  const sub=$('#sub')
  if(sub)Promise.all([api('/api/v1/auth/me'),api('/api/v1/payments/list')]).then(([m,p])=>sub.innerHTML=line('Access',m.subscription.active?'Active':'Inactive')+p.items.map(t=>line(stamp(Date.parse(t.verified_at)),t.lamports/1e9+' SOL')).join('')).catch(()=>sub.textContent='Service unavailable')
  if($('#ticketBox'))$('#ticketBox').onsubmit=async e=>{e.preventDefault();const form=e.currentTarget;form.querySelector('button').disabled=true;try{await api('/api/v1/account/support',{body:form.querySelector('textarea').value});if(form.isConnected)openDesk()}catch{form.querySelector('button').disabled=false;form.querySelector('[role=status]').textContent='Could not save. Check message and session.'}}
