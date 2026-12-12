@@ -97,13 +97,52 @@ function renderDesk(){
  if(sub)Promise.all([api('/api/v1/auth/me'),api('/api/v1/payments/list')]).then(([m,p])=>sub.innerHTML=line('Access',m.subscription.active?'Active':'Inactive')+p.items.map(t=>line(stamp(Date.parse(t.verified_at)),t.lamports/1e9+' SOL')).join('')).catch(()=>sub.textContent='Service unavailable')
  if($('#ticketBox'))$('#ticketBox').onsubmit=async e=>{e.preventDefault();const form=e.currentTarget;form.querySelector('button').disabled=true;try{await api('/api/v1/account/support',{body:form.querySelector('textarea').value});if(form.isConnected)openDesk()}catch{form.querySelector('button').disabled=false;form.querySelector('[role=status]').textContent='Could not save. Check message and session.'}}
 }
+// Early Access checkout: quote → the wallet signs and sends the transfer (Wallet Standard) → the server verifies it on Solana.
+const B58='123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz'
+function b58(bytes){const d=[];for(const v of bytes){let c=v;for(let i=0;i<d.length;i++){c+=d[i]*256;d[i]=c%58;c=Math.floor(c/58)}while(c){d.push(c%58);c=Math.floor(c/58)}}let s='';for(const v of bytes){if(v)break;s+='1'}for(let i=d.length-1;i>=0;i--)s+=B58[d[i]];return s}
+function standardWallets(){
+ const found=[]
+ const api={register:(...w)=>{found.push(...w);return()=>{}}}
+ try{window.dispatchEvent(new CustomEvent('wallet-standard:app-ready',{detail:api}))}catch{}
+ return found.filter(w=>w.features?.['solana:signAndSendTransaction']&&w.features?.['standard:connect'])
+}
 async function quote(){
  try{
  const q=await api('/api/v1/payments/quote',{})
- if(q.network!=='devnet')throw Error('Devnet required')
- popup('Test access',line('Test SOL',q.amount_sol)+line('Expires UTC',stamp(Date.parse(q.expires_at)))+'<p>Devnet only. Use a compatible Solana Pay wallet to include the reference.</p><p class="address">'+escapeText(q.solana_pay_url)+'</p><form id="verify"><input required aria-label="Signature" placeholder="Devnet transaction signature"><button class="btn">Verify</button><p role="status"></p></form>')
- $('#verify').onsubmit=async e=>{e.preventDefault();try{await api('/api/v1/payments/verify',{quote_id:q.id,signature:$('#verify input').value});modal.close();openDesk()}catch(e){$('#verify p').textContent=e.message}}
- }catch(e){popup('Access unavailable','<p>'+escapeText(e.message)+'</p>')}
+ popup('Early Access · '+q.access_days+' days',line('Price','$'+q.usd+' in SOL')+line('Amount',q.amount_sol+' SOL')+line('Network','Solana '+escapeText(q.network))+line('Quote valid until',stamp(Date.parse(q.expires_at))+' UTC')
+ +'<p>Your wallet shows the transfer before you approve it. Access starts as soon as it is confirmed on Solana. One-time payment, no auto-renewal.</p><button class="btn" id="payNow">Pay with wallet ↗</button><p role="status" id="payStatus"></p>'
+ +'<details><summary>Pay another way</summary><p>Scan or open this Solana Pay link in a wallet, then paste the transaction signature.</p><p class="address">'+escapeText(q.solana_pay_url)+'</p><form id="verify"><input required aria-label="Signature" placeholder="Transaction signature"><button class="btn">Verify</button><p role="status"></p></form></details>')
+ $('#payNow').onclick=()=>payWithWallet(q)
+ $('#verify').onsubmit=async e=>{e.preventDefault();await confirmPayment(q,$('#verify input').value.trim(),$('#verify p'))}
+ }catch(e){popup('Access unavailable','<p>'+escapeText(e.message==='treasury_not_configured'?'Payments are not enabled yet.':e.message)+'</p>')}
+}
+async function payWithWallet(q){
+ const st=$('#payStatus'),btn=$('#payNow');btn.disabled=true
+ try{
+ const ws=standardWallets()
+ if(!ws.length)throw Error('No Solana wallet found. Open the site in Phantom, Solflare or Backpack, or use "Pay another way".')
+ st.textContent='Connecting…'
+ let w,acc
+ for(const x of ws){const r=await x.features['standard:connect'].connect({silent:true}).catch(()=>null);const a=(r?.accounts||x.accounts||[]).find(a=>a.address===account.owner);if(a){w=x;acc=a;break}}
+ if(!w){for(const x of ws){const r=await x.features['standard:connect'].connect().catch(()=>null);const a=(r?.accounts||[]).find(a=>a.address===account.owner);if(a){w=x;acc=a;break}}}
+ if(!w)throw Error('Switch your wallet to '+who()+', the address you signed in with.')
+ const {transaction,chain}=await api('/api/v1/payments/transaction',{quote_id:q.id})
+ st.textContent='Approve the transfer in '+w.name+'…'
+ const bytes=Uint8Array.from(atob(transaction),c=>c.charCodeAt(0))
+ const [res]=await w.features['solana:signAndSendTransaction'].signAndSendTransaction({account:acc,transaction:bytes,chain})
+ await confirmPayment(q,b58(res.signature),st)
+ }catch(e){st.textContent=e?.code===4001||/reject/i.test(e?.message||'')?'Payment rejected in the wallet.':e.message}
+ finally{btn.disabled=false}
+}
+async function confirmPayment(q,signature,st){
+ st.textContent='Confirming on Solana…'
+ for(let i=0;i<20;i++){
+ const r=await fetch('/api/v1/payments/verify',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({quote_id:q.id,signature})}),d=await r.json().catch(()=>({}))
+ if(r.ok&&d.ok){modal.close();popup('Early Access active','<p>Active until '+escapeText(d.subscription?.expires_at?.slice(0,10)||'')+'. The full signal is in your portfolio.</p><button class="btn" onclick="modal.close();location.hash=\'portfolio/signal\'">Open the signal ↗</button>');openDesk();return}
+ if(r.status!==202){st.textContent='Not confirmed: '+(d.message||d.error||'error')+'. Write to support with the signature: '+signature;return}
+ await new Promise(t=>setTimeout(t,3000))
+ }
+ st.textContent='Still pending. Do not pay again; it will be confirmed. Signature: '+signature
 }
 function connectArt(){
  const el=$('.archive h1,.paper h1,.paper .split h2,.desk .title')
