@@ -1,10 +1,3 @@
-/* PDQ design system v5 — ported 1:1 from design/mockups-v5/pdq.html */
-
-/* PDQ · Logbook × Forecast office, v5
-   A ship's log records the heading and the barometer every watch. PDQ logs one heading per hour on Solana and scores it.
-   Instruments read like a ship's bridge: gauges with a threshold zone, signal lamps for filters, an engine-order
-   telegraph for the entry decision (ENTRY · WAIT · SKIP).
-   Themes: neutral graphite night (no blue) and clean paper. One amber accent with dark text. */
 :root{--f-display:'Red Hat Display';--f-mono:'Red Hat Mono';--font:var(--f-display),ui-sans-serif,system-ui,sans-serif;--mono:var(--f-mono),ui-monospace,monospace;--ease:cubic-bezier(.2,0,0,1);--acc:#F4A62A;--acc-h:#F7B547;--acc-ink:#141414}
 [data-theme=dark]{--bg:#0A0A0B;--s1:#121214;--s2:#19191C;--s3:#26262A;--edge:rgba(255,255,255,.07);--edge2:rgba(255,255,255,.14);--ink:#EDEDEF;--ink2:#B3B3BA;--muted:#85858E;--brass:#D9B25F;
   --up:#4CC38A;--down:#F07167;--up-bg:rgba(76,195,138,.12);--down-bg:rgba(240,113,103,.12);--warn:#E3B341;--warn-bg:rgba(227,179,65,.12);

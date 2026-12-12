@@ -1,0 +1,6 @@
+# Private, kept locally only: design rules, mockups, internal handoff
+/design/
+/HANDOFF.md
+.DS_Store
+.claude/
+.data/
