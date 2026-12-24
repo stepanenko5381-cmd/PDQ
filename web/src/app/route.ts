@@ -13,13 +13,13 @@ const CSP = "default-src 'none'; connect-src 'self'; script-src 'unsafe-inline';
 
 export async function GET() {
   await prepare();
-  // Live archive rows after the exported log: engine, on time, resolved. [hour, up, filter, m15, ref, close, correct|null, proof]
+  // Archive rows of the current engine (since PDQ_STATS_SINCE): on time, resolved. [hour, up, null, null, ref, close, correct|null, proof]
   const rows = records().filter(r => r.source === "engine" && publishedOnTime(r)).map(toPublic)
     .filter(f => (f.direction === "UP" || f.direction === "DOWN") && ["CORRECT", "INCORRECT", "FLAT"].includes(f.outcome.status) && Number.isFinite(f.reference_price) && Number.isFinite(f.outcome.close_price))
     .map(f => [f.period_start.slice(0, 13).replace("T", " "), +(f.direction === "UP"), null, null, f.reference_price, f.outcome.close_price, f.outcome.status === "FLAT" ? null : +(f.outcome.status === "CORRECT"), f.proof_state]);
   const r = latest();
   const feed = { latest: r ? toPublic(r) : null, stale: r ? Date.parse(r.event.timestamps.period_end) <= Date.now() : null, stats: stats(null), updated: Date.now() };
-  const inject = JSON.stringify({ rows, feed, legal: LEGAL, offer: { network: config.network, usd: config.priceUsd, days: config.accessDays, ttl: config.quoteTtlSec, enabled: !!config.treasury } }).replaceAll("<", "\\u003c");
+  const inject = JSON.stringify({ rows, since: config.statsSince, feed, legal: LEGAL, offer: { network: config.network, usd: config.priceUsd, days: config.accessDays, ttl: config.quoteTtlSec, enabled: !!config.treasury } }).replaceAll("<", "\\u003c");
   return new Response(V2_HTML.replace("/*SERVER*/null", () => inject), {
     headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "private, no-store", "Content-Security-Policy": CSP, "Referrer-Policy": "strict-origin-when-cross-origin", "X-Content-Type-Options": "nosniff" },
   });

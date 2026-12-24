@@ -63,16 +63,16 @@ function phase(i){
  document.querySelectorAll('.phase button').forEach((el,k)=>el.setAttribute('aria-pressed',i===k))
  $('#phaseCopy').innerHTML='<span>'+phases[i][1]+'</span>'
 }
-const sampleList=[log.slice(0,24).filter(r=>r[6]!=null),...[0,1,2].map(i=>historyRows.filter(r=>r[6]!=null&&subset(r,i)))]
+const sampleList=[log.slice(0,24).filter(r=>r[6]!=null),...[0,1,2].map(i=>log.filter(r=>r[6]!=null&&subset(r,i)))]
 let trail=[]
 function sampleView(i){
  const s=sampleList[i]
  trail=s.slice(0,24).reverse()
  document.querySelectorAll('.sampleChoices button').forEach((b,k)=>b.setAttribute('aria-pressed',k===i))
- $('#sampleRead').innerHTML='<div class="rate">'+accuracy(s)+'<i>%</i>'+'</div><div class="scoreline">'+fmt(s.filter(r=>r[6]).length)+' correct / '+fmt(s.length)+' scored</div><p>'+(i?'15 Sep – 8 Dec 2026 export · '+(100*s.length/sampleList[1].length).toFixed(1)+'% of scored hours.':'Latest 24 closed records · Flat closes excluded.')+'</p>'
+ $('#sampleRead').innerHTML='<div class="rate">'+accuracy(s)+'<i>%</i>'+'</div><div class="scoreline">'+fmt(s.filter(r=>r[6]).length)+' correct / '+fmt(s.length)+' scored</div><p>'+(i?rangeLabel+' · '+(100*s.length/(sampleList[1].length||1)).toFixed(1)+'% of scored hours.':'Latest 24 closed records · Flat closes excluded.')+'</p>'
  const high=Math.max(...trail.map(r=>r[5])),low=Math.min(...trail.map(r=>r[5]))
  $('#plot').innerHTML=trail.map((r,k)=>`<button style="--height:${16+78*(r[5]-low)/(high-low||1)}%;--lag:${k*19}ms" onpointerenter="if(event.pointerType==='mouse')inspectHour(${k})" onfocus="inspectHour(${k})" onclick="inspectHour(${k})" aria-label="${date(r)} UTC · ${resultText(r)}"><i></i><b>${r[6]?'✓':'×'}</b></button>`).join('')
- inspectHour(trail.length-1)
+ if(trail.length)inspectHour(trail.length-1);else $('#readout').innerHTML='<p>No closed hours yet.</p>'
 }
 function inspectHour(i){
  const r=trail[i]
@@ -88,9 +88,9 @@ function research(){
  <p>The strategy then checks whether that call qualifies for entry. Explore each outcome.</p>
  <div class="phase">${phases.map(([name],i)=>`<button onclick="phase(${i})">${name}</button>`).join('')}</div>
  <div id="phaseCopy" aria-live="polite"></div><a href="#method">Read the method ↗</a></div></section>
- <section class="essay trace" id="chart"><div class="chartSwitch"><button aria-pressed="true" onclick="switchRecord(false)">This hour, <i>live.</i></button><button aria-pressed="false" onclick="switchRecord(true)">The record</button></div>${livePanel()}<div id="past" hidden><div class="scoreHead"><div class="sampleChoices">${['Latest','All hours','Filtered','Filter + 15m'].map((name,i)=>`<button onclick="sampleView(${i})">${name}</button>`).join('')}</div></div>
+ <section class="essay trace" id="chart"><div class="chartSwitch"><button aria-pressed="true" onclick="switchRecord(false)">This hour, <i>live.</i></button><button aria-pressed="false" onclick="switchRecord(true)">The record</button></div>${livePanel()}<div id="past" hidden><div class="scoreHead"><div class="sampleChoices">${['Latest','All hours','Up calls','Down calls'].map((name,i)=>`<button onclick="sampleView(${i})">${name}</button>`).join('')}</div></div>
  <div class="recordBody"><div><small>Direction accuracy</small><div id="sampleRead" aria-live="polite"></div></div><div class="strip"><small>Up to 24 closes in selection · Choose an hour</small><div id="plot"></div><div id="readout"></div></div></div>
- <details><summary>How to read these figures</summary><p>Latest uses the last 24 closed records. The other selections compare the same historical export. Filtered keeps hours that passed the entry check. Filter + 15m also requires confirmation. A smaller sample can score higher while covering fewer hours. Each bar shows the relative closing price, with a check for a correct direction and a cross for a miss. These percentages measure direction only.</p></details></div></section>
+ <details><summary>How to read these figures</summary><p>Latest uses the last 24 closed records. All hours covers every scored call since ${shortDay(since)}. Up calls and Down calls split the same hours by forecast direction. A smaller sample moves more from hour to hour. Each bar shows the relative closing price, with a check for a correct direction and a cross for a miss. These percentages measure direction only.</p></details></div></section>
  <section class="essay audit" id="verification"><div><small>Publication & verification</small><h2>On time<i>?</i><br>On chain<i>?</i></h2><p>Both clocks start at the hour. PDQ has <strong>120 seconds</strong> to receive a call for scoring. Solana has <strong>60 seconds</strong> to confirm a timely proof.</p><p>A call can arrive on time while its proof is still pending. The closing price decides whether the call was right.</p><a href="#archive">See the archive ↗</a></div>
  <div id="auditRead">${auditView()}</div></section></div>`
 }

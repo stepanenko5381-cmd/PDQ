@@ -1,4 +1,4 @@
-;const mark='{{LOGO}}',ordered=[],offset=0,epoch=Date.parse(log.at(-1)[0].slice(0,10)+'T00:00Z')
+;const mark='{{LOGO}}',ordered=[],offset=0,epoch=Date.parse(firstDay+'T00:00Z')
 for(const row of log)ordered[(Date.parse(row[0].replace(' ','T')+':00Z')-epoch)/3600000]=row
 const columns=Math.ceil(ordered.length/24)
 let index=ordered.length-1,bunch=0
@@ -67,13 +67,13 @@ function selectHour(i){
  return '<button '+(!ordered[n]?'disabled':'')+' onclick="selectHour('+n+')">'+(amt<0?'←':'→')+'</button>'
  }
  const time='<div class="timing">'+step(-1)+'<span>Replay · '+localDay(at)+' '+localHM(at)+' '+localOffset(at)+'</span>'+step(1)+'<button onclick="followHour()">Live ↗</button></div>'
- $('.call').innerHTML=time+'<h1>'+(r[1]?'Above':'Below')+'<br><i>'+usd(r[4])+'</i></h1><p>PDQ called a '+(r[1]?'rise':'fall')+' from the opening price by '+localHM(at+3600000)+'.</p><div class="ref">'+(r[2]==null?line('Source','PDQ engine')+line('Publication','On time'):line('Entry filter',r[2]?'Passed':'Rejected')+line(localHM(at+900000)+' · Confirmation',r[3]?'Yes':'No'))+'</div><button class="cta" onclick="go(2)">Check the close '+arrow()+'</button>'
+ $('.call').innerHTML=time+'<h1>'+(r[1]?'Above':'Below')+'<br><i>'+usd(r[4])+'</i></h1><p>PDQ called a '+(r[1]?'rise':'fall')+' from the opening price by '+localHM(at+3600000)+'.</p><div class="ref">'+line('Source','PDQ engine')+line('Publication','On time')+'</div><button class="cta" onclick="go(2)">Check the close '+arrow()+'</button>'
  $('.closeup').innerHTML=time+'<h1>'+resultText(r)+'.</h1><p>PDQ called '+(r[1]?'up':'down')+'. Bitcoin '+(delta?(delta>0?'rose ':'fell ')+usd(Math.abs(delta)):'closed flat')+'.</p><div class="ref">'+line('Open → Close',usd(r[4])+' → '+usd(r[5]))+line('UTC day accuracy',day.filter(b=>b[6]).length+' / '+day.filter(b=>b[6]!=null).length+' correct')+'</div><button class="cta" onclick="go(3)">See all hours '+arrow()+'</button><button class="more" onclick="detail(log.indexOf(ordered[index]))">Record ↗</button>'
 }
 function chooseSet(i){
  bunch=i
  let ss=sets[i],hits=ss.filter(r=>r[6]).length
- $('.proof').innerHTML='<small>' + rangeLabel + ' · UTC</small><h1>'+accuracy(ss)+'<i>%</i></h1><p>'+fmt(hits)+' correct forecasts in '+fmt(ss.length)+' scored hours. Flat closes are excluded.</p><div class="ref">'+['All scored hours','Entry filter','Filter + 15 min'].map((label,k)=>'<button class="pick '+(i===k?'sel':'')+'" aria-pressed="'+(i===k)+'" onclick="chooseSet('+k+')">'+label+'<b>'+accuracy(sets[k])+'%</b></button>').join('')+'</div><button class="cta" onclick="series(bunch)">Open archive '+arrow()+'</button>'
+ $('.proof').innerHTML='<small>' + rangeLabel + ' · UTC</small><h1>'+accuracy(ss)+'<i>%</i></h1><p>'+fmt(hits)+' correct forecasts in '+fmt(ss.length)+' scored hours. Flat closes are excluded.</p><div class="ref">'+['All scored hours','Up calls','Down calls'].map((label,k)=>'<button class="pick '+(i===k?'sel':'')+'" aria-pressed="'+(i===k)+'" onclick="chooseSet('+k+')">'+label+'<b>'+accuracy(sets[k])+'%</b></button>').join('')+'</div><button class="cta" onclick="series(bunch)">Open archive '+arrow()+'</button>'
 }
 function start(){
  grain()

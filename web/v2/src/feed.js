@@ -1,9 +1,11 @@
 let feed=snapshot?.feed||{offline:true}
-const log=[...(snapshot?.rows||[]).filter(r=>r[0]>historyRows[0][0]),...historyRows]
+const since=snapshot?.since||'2026-12-20T08:00:00Z',log=snapshot?.rows||[]
 const periods=[...new Set(log.map(r=>r[0].slice(0,7)))].reverse()
-const rangeLabel='15 Sep 2026 – '+log[0][0].slice(0,10)
-const gridStep=Math.min(7.4,620/((Date.parse(log[0][0].slice(0,10))-Date.parse('2026-09-15'))/86400000))
-const monthLabels=periods.map((m,i)=>{let d=new Date(i?m+'-01':'2026-09-15');return [(d-Date.parse('2026-09-15'))/86400000,d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',timeZone:'UTC'}).toUpperCase()]}).filter(([i])=>i*gridStep<575)
+const shortDay=t=>new Date(t).toLocaleDateString('en-GB',{day:'2-digit',month:'short',timeZone:'UTC'})
+const firstDay=(log.at(-1)?.[0]||since).slice(0,10),lastDay=(log[0]?.[0]||since).slice(0,10)
+const rangeLabel=shortDay(since)+' – '+shortDay(lastDay)+' '+lastDay.slice(0,4)
+const gridStep=Math.min(40,620/Math.max(1,(Date.parse(lastDay)-Date.parse(firstDay))/86400000))
+const monthLabels=periods.map((m,i)=>{let d=new Date(i?m+'-01':firstDay);return [(d-Date.parse(firstDay))/86400000,shortDay(d).toUpperCase()]}).filter(([i])=>i*gridStep<575)
 const escapeText=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 function liveLabel(){
  const f=feed.latest

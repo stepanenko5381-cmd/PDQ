@@ -1,5 +1,5 @@
 const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches,clamp=x=>Math.min(1,Math.max(0,x)),ease=x=>clamp(x)**2*(3-2*clamp(x)),mix=(a,b,t)=>'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*t)).join(',')+')'
-const sets=[0,1,2].map(k=>log.filter(r=>r[6]!=null&&subset(r,k))),accuracy=d=>(100*d.filter(r=>r[6]).length/d.length).toFixed(1)
+const sets=[0,1,2].map(k=>log.filter(r=>r[6]!=null&&subset(r,k))),accuracy=d=>d.length?(100*d.filter(r=>r[6]).length/d.length).toFixed(1):'—'
 let scene=0,pause=reduce
 function freeze(){pause=!pause;document.body.classList.toggle('stopped',pause);$('#stop').innerText=pause?(B?'▷ Play':'▶ PLAY'):(B?'Ⅱ Pause':'Ⅱ PAUSE')}
 function progress(){return clamp(scrollY/Math.max(1,journeyRange()))*(B?3:2)}
@@ -18,7 +18,7 @@ function go(i){
 }
 function highlight(){document.querySelectorAll('#steps button').forEach((el,i)=>el.classList.toggle('here',Math.round(scene)===i))}
 function archive(){
- main.innerHTML=`${topbar()}<div class="archive"><h1>${B?'Forecast archive.':'Broadcast log'}</h1><p>Hourly Bitcoin forecasts · ${rangeLabel} · UTC</p><div id="stats"></div><p>Closed, on-time engine calls extend the historical export. Filter views cover the export only. Accuracy does not measure investment return.</p><div id="history"></div></div>`
+ main.innerHTML=`${topbar()}<div class="archive"><h1>${B?'Forecast archive.':'Broadcast log'}</h1><p>Hourly Bitcoin forecasts · ${rangeLabel} · UTC</p><div id="stats"></div><p>Closed, on-time calls of the current engine since ${shortDay(since)}, ${since.slice(11,16)} UTC. Results of the earlier engine are not included. Accuracy does not measure investment return.</p><div id="history"></div></div>`
  stats()
 }
 let pendingScene=0

@@ -21,9 +21,9 @@ export function mode(): "engine" | "demo" {
 }
 
 export function records(): ForecastRecord[] {
-  const m = mode();
+  const m = mode(), since = Date.parse(config.statsSince);
   return read(db => Object.values(db.forecasts))
-    .filter(r => (m === "engine" ? r.source === "engine" : r.source === "mock"))
+    .filter(r => (m === "engine" ? r.source === "engine" && Date.parse(r.event.timestamps.period_start) >= since : r.source === "mock"))
     .sort((a, b) => b.forecast_id.localeCompare(a.forecast_id));
 }
 

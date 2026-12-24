@@ -26,8 +26,8 @@ api('/api/v1/auth/me').then(data=>{if(!data.wallet)return;signedIn=true;if($('.w
 const faqTopics=[
  ['Forecasts',[
  ['What does PDQ predict?','Seven models estimate whether Bitcoin will close above or below its Binance BTC/USDT opening price one hour later. The public signal gives a direction, with no price target.'],
- ['Can the direction change at 15 minutes?','The original forecast stays fixed. A WAIT signal can qualify for the strategy after the first 15 minutes. That decision changes the entry sample only.'],
- ['Why are there different accuracy figures?','The archive separates all scored calls, those that passed the entry filter, and those that also passed the 15-minute check. Each filter changes which hours count.'],
+ ['Can the direction change at 15 minutes?','The original forecast stays fixed. A WAIT signal can qualify for the strategy after the first 15 minutes. That decision never changes the scored direction.'],
+ ['Why are there different accuracy figures?','The archive shows every scored call since '+shortDay(since)+', then splits it into up calls and down calls. The latest figure covers the last 24 closed hours. Results of the earlier engine are not included.'],
  ['What comes next?','PDQ is researching closing prices and move size. Range and uncertainty estimates are planned.']
  ]],
  ['Access',[

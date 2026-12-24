@@ -14,14 +14,14 @@ function tapeUpdate(){
  const list=[['BTC / USDT',q?usd(q):'—'],['Hourly call',f?localHM(Date.parse(f.period_start))+' local · '+escapeText(f.direction):'Waiting'],['Reference',f?.reference_price?usd(f.reference_price):'—']]
  if(perps&&Number.isFinite(perps.funding_oi_weighted_pct)&&Number.isFinite(perps.open_interest_usd))list.push(['Funding · CoinGecko',perps.funding_oi_weighted_pct.toFixed(4)+'%'],['Open interest','$'+(perps.open_interest_usd/1e9).toFixed(2)+'B'])
  if(betRate())list.push(['Polymarket · real bets',betRate()+'% won · '+(betInfo.summary.pnl>0?'+':'')+usd(betInfo.summary.pnl)])
- list.push(['Last 24 closed · Accuracy',accuracy(sampleList[0])+'%'],['Archive · Filter + M15',accuracy(sampleList[3])+'%'])
+ list.push(['Last 24 closed · Accuracy',accuracy(sampleList[0])+'%'],['Since '+shortDay(since)+' · All hours',accuracy(sampleList[1])+'%'])
  const row=list.map(([a,b])=>'<span>'+a+' <strong>'+b+'</strong></span>').join('')
  el.innerHTML='<div>'+row+'</div><div aria-hidden="true">'+row+'</div>'
 }
 function livePanel(){
  return `<div id="livePanel"><div class="liveNumbers"></div>
  <div class="chartbox"><canvas tabindex="0" aria-label="Minute prices for BTC. Use arrow keys to inspect." id="curve"></canvas><output id="cross" hidden></output></div>
- <div class="keyline"><span>Binance spot</span><button onclick="showPool=!showPool;renderMarket()" aria-pressed="true">Orca · cbBTC/USDC</button><span>Hourly reference</span><span class="betKey">◆ Polymarket bet</span><span id="fresh"></span></div></div>`
+ <div class="keyline"><span>Binance spot</span><button onclick="showPool=!showPool;renderMarket()" aria-pressed="true">Orca · cbBTC/USDC</button><span>Hourly reference</span>${realBets.length?'<span class="betKey">◆ Polymarket bet</span>':''}<span id="fresh"></span></div></div>`
 }
 function switchRecord(old){
  $('#livePanel').hidden=old

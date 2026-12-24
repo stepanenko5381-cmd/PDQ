@@ -180,10 +180,10 @@ function neuron(){
  if(h>0){
  if(previous!==bunch){fade=0;previous=bunch}
  fade=reduce?1:Math.min(1,fade+.05)
- const width=(columns-1)*(gridStep/2)
+ const width=(columns-1)*(gridStep/2),edge=Math.max(width,310)
  for(let j=0;j<ordered.length;j++){
  if(!ordered[j])continue
- let b=ordered[j],col=Math.floor((j+offset)/24),row=(j+offset)%24,q=row*tau/24-PI/2,v=117+col*1.53
+ let b=ordered[j],col=Math.floor((j+offset)/24),row=(j+offset)%24,q=row*tau/24-PI/2,v=117+col*Math.min(16,130/columns)
  let k=ease((h-.17*col/columns)/.83),xx=lerp(v*cos(q),col*gridStep-width,k),yy=lerp(v*sin(q),(row-11.5)*14,k)
  let active=subset(b,bunch)
  a.globalAlpha=ease(h*2.5)*(active?.35+.65*ease((fade-col/170)*2):.085)
@@ -194,8 +194,8 @@ function neuron(){
  let size=m?20:15
  for(let j of [0,6,12,18,23])label(pad(j),-width-25,(j-11.5)*14,size,dim)
  for(let [d,l] of monthLabels)label(l,d*gridStep-width,-194,size,paper,'left')
- for(let [xx,col,l] of [[-width,green,'Correct'],[-width+143,red,'Missed'],[-width+275,dim,'Flat']]){circle(a,xx,201,5,col);label(l,xx+14,201,size,paper,'left')}
- label('Select a dot ↗',width,201,size,paper,'right')
+ for(let [xx,col,l] of [[-edge,green,'Correct'],[-edge+143,red,'Missed'],[-edge+275,dim,'Flat']]){circle(a,xx,201,5,col);label(l,xx+14,201,size,paper,'left')}
+ label('Select a dot ↗',edge,201,size,paper,'right')
  }
  })
 }
