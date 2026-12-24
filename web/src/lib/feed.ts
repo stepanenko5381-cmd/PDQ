@@ -6,6 +6,7 @@ import { toPublic } from "./dto";
 import { ensureMock } from "./mock";
 import { resolvePending } from "./outcome";
 import { proofState, publishedOnTime } from "./proof";
+import { entrySignal, signalStats } from "./signal";
 import { read } from "./store";
 import type { ForecastRecord } from "./types";
 
@@ -52,8 +53,8 @@ const actualDir = (r: ForecastRecord): "UP" | "DOWN" | null => {
   const c = r.outcome?.close_price, ref = r.event.market.reference_price;
   return c == null || ref == null || c === ref ? null : c > ref ? "UP" : "DOWN";
 };
-// Final entry permission: ENTRY at :00, or WAIT that was confirmed at :15.
-const entryAllowed = (r: ForecastRecord) => r.event.trade_decision?.action === "ENTRY" || (r.event.trade_decision?.action === "WAIT" && r.event.m15_confirmation?.confirmed === true);
+// Entry signal: the model filter passed and the first 15 minutes went the forecast's way (lib/signal.ts).
+const entryAllowed = (r: ForecastRecord) => entrySignal(r) === true;
 const ratio = (a: number, b: number) => (b ? +(a / b).toFixed(4) : null);
 
 /** windowHours = null means all history. */
@@ -127,6 +128,7 @@ export function stats(windowHours: number | null = 72) {
     baseline: { hours: base, trend: ratio(trendHit, base), countertrend: ratio(base - trendHit, base) },
     coingecko: { hours: cg.WITH[0] + cg.AGAINST[0] + cg.BALANCED[0], with_crowd: split("WITH"), against_crowd: split("AGAINST"), balanced: split("BALANCED"),
       entry_not_crowded: { resolved: cgFilt[0], accuracy: ratio(cgFilt[1], cgFilt[0]) } },
+    signals: signalStats(inWindow),
     mode: mode(),
   };
 }

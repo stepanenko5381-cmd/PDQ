@@ -2,6 +2,11 @@
 // and the long-run hourly BTC history (built once, topped up every 6 hours).
 import { context } from "./lib/coingecko";
 import { buildHistory } from "./lib/history";
+import { collectChecks } from "./lib/signal";
+
+// 15-minute check of every hour (Binance), plus a Polymarket paper price taken just after :15.
+setTimeout(collectChecks, 3_000);
+setInterval(collectChecks, 5_000);
 
 if (process.env.PDQ_CONTEXT_SAMPLER !== "off") {
   const tick = () => context().catch(() => undefined);

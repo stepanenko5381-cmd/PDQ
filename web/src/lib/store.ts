@@ -21,7 +21,11 @@ export interface IngestLog { accepted: number; duplicates: number; tests?: numbe
 export interface LedgerEntry { id: string; owner: string; stamp: number; kind: "deposit" | "withdrawal" | "trade"; symbol: string; usd_cents: number; fee_cents: number }
 export interface Ticket { owner: string; created: number; body: string; status: "Open" | "Answered" | "Closed" }
 
+/** First 15 minutes of an hour on Binance, and the price of a $100 paper order on the side Bitcoin was moving to at :15. */
+export interface HourCheck { open: number; p15: number; quote?: { at: string; stake: number; shares: number; price: number; fee: number } | null }
+
 interface DB {
+  checks?: Record<string, HourCheck>;
   sessions?: Record<string, { wallet:string; created:number; expires:number }>;
   forecasts: Record<string, ForecastRecord>;
   nonces: Record<string, Nonce>;

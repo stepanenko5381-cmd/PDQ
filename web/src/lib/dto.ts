@@ -1,9 +1,10 @@
 // Explicit allowlists. Public DTO must never include premium fields.
 import { proofState, publishedOnTime } from "./proof";
+import { entrySignal, filterPassed, m15 } from "./signal";
 import type { ForecastRecord } from "./types";
 
 export function toPublic(r: ForecastRecord) {
-  const e = r.event;
+  const e = r.event, c = m15(r), closed = Date.parse(e.timestamps.period_end) <= Date.now();
   return {
     forecast_id: r.forecast_id,
     source: r.source,                       // "mock" until the engine is connected
@@ -21,21 +22,29 @@ export function toPublic(r: ForecastRecord) {
     received_at: r.received_at,
     publication: publishedOnTime(r) ? "ON_TIME" : "LATE", // LATE = arrived over 2 min into the hour; not scored
     outcome: r.outcome ?? { status: "PENDING", close_price: null, resolved_at: null },
+    m15_check: c.state,                   // public: anyone can recompute it from Binance 15-minute candles
+    filter_passed: closed ? filterPassed(r) : null, // the running hour's filter is part of Early Access
     proof: r.proof ?? null,
     proof_state: proofState(r),           // VERIFIED | PENDING | LATE | UNVERIFIED | DEMO
   };
 }
 
 export function toPremium(r: ForecastRecord) {
-  const e = r.event;
+  const e = r.event, c = m15(r), f = filterPassed(r), s = entrySignal(r);
+  const action = f === null ? null : !f || s === false ? "SKIP" : s ? "ENTRY" : "WAIT";
   return {
     ...toPublic(r),
+    filter_passed: f,
     prediction: e.prediction,
     ensembles: e.ensembles ?? null,
     models: e.models ?? [],
     market_analysis: e.market_analysis ?? null,
     filters: e.filters ?? null,
-    trade_decision: e.trade_decision ?? null,
-    m15_confirmation: e.m15_confirmation ?? null,
+    trade_decision: e.trade_decision?.action && e.trade_decision.action !== "WAIT" ? e.trade_decision : action ? { ...e.trade_decision, action } : e.trade_decision ?? null,
+    m15_confirmation: e.m15_confirmation?.checked_at ? e.m15_confirmation : {
+      required: true, status: c.state, checked_at: c.price == null ? null : new Date(Date.parse(e.timestamps.period_start) + 900_000).toISOString(),
+      price_at_m15: c.price, price_change_pct: c.price && c.open ? +((c.price / c.open - 1) * 100).toFixed(4) : null,
+      confirmed: c.state === "CONFIRMED" ? true : c.state === "NOT_CONFIRMED" || c.state === "FLAT" ? false : null,
+    },
   };
 }
