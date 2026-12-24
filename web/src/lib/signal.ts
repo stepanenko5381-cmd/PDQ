@@ -13,6 +13,8 @@ const checkAt = (ms: number) => read(db => db.checks?.[key(ms)] ?? null);
 
 /** true/false = the model filter passed or not; null = the engine did not send what the filter needs. */
 export function filterPassed(r: ForecastRecord): boolean | null {
+  const verdict = r.event.filters?.all_filters_passed; // the engine's own verdict comes first
+  if (typeof verdict === "boolean") return verdict;
   const w = r.event.ensembles?.wide, n = r.event.ensembles?.nn;
   if (!w || !n) return null;
   if (w.direction !== n.direction) return false;
