@@ -6,37 +6,36 @@ Built for two Solana hackathons (Dec 2026):
 - Solana **Perps and Prediction Markets**.
 - CoinGecko x Superteam **Long Tail**, Trading & Financial Markets track: the CoinGecko market-context layer below.
 
-## Track record: months of history, not two days
+## Track record: the current engine, every hour
 
-The site went live on 7 Dec 2026, but the engine did not start then. Its record is public and can be recomputed from two files:
+The record starts on **20 Dec 2026, 08:00 UTC**, with the current engine. Live numbers: [archive](https://pdq.world/#archive) · [JSON](https://pdq.world/api/v1/forecasts/history?window=all&limit=500).
 
-| | Period | Numbers |
+Snapshot on 24 Dec 2026, 21:00 UTC:
+
+| | Correct / scored | Direction accuracy |
 |---|---|---|
-| **Engine hourly log** ([`web/public/data/engine-history.csv`](web/public/data/engine-history.csv)) | 15 Sep → 8 Dec 2026, 2,011 hours | Every hour, no filter: **50.6%** (coin-toss level, shown on purpose). Hours that passed the entry filter: **56.5%** (354 / 627, 31% of hours). Filter + M15 confirmation: **74.3%** (240 / 323, 16% of hours). |
-| **Real money on Polymarket**, account [@pred-iq](https://polymarket.com/@pred-iq), wallet [`0x75b1…d32e`](https://polygonscan.com/address/0x75b159e760f6fcc9ff00f96449160736e1fad32e) ([`web/public/data/polymarket-pred-iq.csv`](web/public/data/polymarket-pred-iq.csv)) | 4 Aug → 8 Dec 2026, 656 bets on BTC hourly Up/Down | **57.8%** won (379 / 656), **+$285** net of fees on $14,103 staked. Entries at :15 after M15 confirmation: 66.3%, +$441. Entries at :02 without it: 56.1%, −$413. |
+| **Every hour** | 58 / 109 | **53.2%** |
+| Up calls | 38 / 64 | 59.4% |
+| Down calls | 20 / 45 | 44.4% |
 
-How the two connect: **307 of 309** Polymarket bets placed since 15 Sep took the same side as the engine log for that hour. The bets are on-chain on Polygon, so the log can be checked against money that was actually at risk.
+All 109 closed hours in this period were published on time; none were missed.
 
-Monthly (accuracy · hours):
-
-| Month | Every hour | Filtered | Filtered + M15 | Polymarket P&L |
-|---|---|---|---|---|
-| Aug 2026 | — | — | — | +$8 |
-| Sep 2026 (from 15th) | 51.2% · 377 | 61.2% · 116 | 74.2% · 66 | +$30 |
-| Oct 2026 | 50.6% · 743 | 55.0% · 240 | 76.0% · 125 | +$492 |
-| Nov 2026 | 51.3% · 716 | 57.5% · 221 | 75.5% · 106 | +$28 |
-| Dec 2026 (1–8) | 46.9% · 175 | 48.0% · 50 | 61.5% · 26 | −$273 |
-
-December so far is weak, and it stays in the table.
+How an hour is scored: the forecast must reach the site within 2 minutes of the hour. It is correct when the Binance BTCUSDT hourly close lands on the called side of the opening price. Flat closes are excluded, and misses stay in the archive.
 
 Honest limits:
-- **The engine log was not written on-chain at the time.** It is exported from the engine's private infrastructure. The independent part is the Polymarket account: real bets, timestamped on Polygon, losses included. Each hour's open and close in the log match Binance BTCUSDT 1h candles (40 random hours checked).
-- **Win rate is not profit.** Polymarket prices the move too (average entry 0.58), and fees are paid on every bet.
-- **Outputs are public, model internals are not.** The log has direction, filter and M15 flags and prices; it has no model confidences, features or parameters.
+- **The sample is small.** 109 hours cannot yet tell this result apart from chance. The figure will move.
+- **Earlier results are not included.** Forecasts and Polymarket bets made before 20 Dec 2026 came from the previous engine and do not count here. Its exports stay in [`web/public/data`](web/public/data).
+- **No hour has an on-chain proof yet.** The Solana forecast registry is not live, so every proof shows as pending.
+- **Accuracy is not profit.** It measures direction only, before prices, fees and slippage.
+- **Outputs are public, model internals are not.** The feed has no model confidences, features or parameters.
 
-Recompute: `node web/scripts/track-record.mjs` rebuilds `web/src/data/track-record.json` (used by the site's Track Record section) from the two CSV files.
+Recompute from the public API (the last 500 hours):
 
-Why this matters: the signals come from models with months of hourly history and a public real-money account behind them. They do not come from a chat channel, from a short demo, or from seeded or self-traded wallets.
+```bash
+curl -s "https://pdq.world/api/v1/forecasts/history?limit=500" | python3 -c "import json,sys; r=[i['outcome']['status'] for i in json.load(sys.stdin)['items'] if i.get('publication')=='ON_TIME']; c,m=r.count('CORRECT'),r.count('INCORRECT'); print(c,'/',c+m,round(100*c/(c+m),1),'%')"
+```
+
+The start date is set by `PDQ_STATS_SINCE` (default in `web/src/lib/config.ts`).
 
 ## How CoinGecko API is used
 
