@@ -14,9 +14,23 @@ function tapeUpdate(){
  const list=[['BTC / USDT',q?usd(q):'—'],['Hourly call',f?localHM(Date.parse(f.period_start))+' local · '+escapeText(f.direction):'Waiting'],['Reference',f?.reference_price?usd(f.reference_price):'—']]
  if(perps&&Number.isFinite(perps.funding_oi_weighted_pct)&&Number.isFinite(perps.open_interest_usd))list.push(['Funding · CoinGecko',perps.funding_oi_weighted_pct.toFixed(4)+'%'],['Open interest','$'+(perps.open_interest_usd/1e9).toFixed(2)+'B'])
  if(betRate())list.push(['Polymarket · real bets',betRate()+'% won · '+(betInfo.summary.pnl>0?'+':'')+usd(betInfo.summary.pnl)])
- list.push(['Last 24 closed · Accuracy',accuracy(sampleList[0])+'%'],['Since '+shortDay(since)+' · All hours',accuracy(sampleList[1])+'%'])
+ list.push(['Last 24 closed · Accuracy',accuracy(sampleList[0])+'%'],['Since '+shortDay(since)+' · All hours',accuracy(sampleList[1])+'%'],['15-min confirmed',accuracy(sampleList[2])+'%'])
  const row=list.map(([a,b])=>'<span>'+a+' <strong>'+b+'</strong></span>').join('')
  el.innerHTML='<div>'+row+'</div><div aria-hidden="true">'+row+'</div>'
+}
+// The 15-minute check of the running hour. The original call never changes.
+function signalNow(){
+ const f=currentCall()
+ if(!f)return '<b>15-minute check</b> Waiting for the hourly forecast.'
+ const at=localHM(Date.parse(f.period_start)+900000)
+ const text={CONFIRMED:'<b class="gain">Confirmed</b> Bitcoin moved the forecast’s way in the first 15 minutes.',NOT_CONFIRMED:'<b class="loss">Not confirmed</b> Bitcoin moved against the forecast in the first 15 minutes. Skip this hour.',FLAT:'<b>Flat</b> No move in the first 15 minutes. Skip this hour.',NO_DATA:'<b>No data</b> The 15-minute check is unavailable for this hour.'}[f.m15_check]
+ return text||'<b>15-minute check</b> At '+at+' local time the site checks whether Bitcoin moved the forecast’s way.'
+}
+function signalCard(){
+ const s=feed.stats?.signals
+ if(!s?.follow_price?.hours)return ''
+ const row=(name,note,x)=>{const p=x.paper;return `<tr><td><strong>${name}</strong><small>${note}</small><td>${x.accuracy==null?'—':(100*x.accuracy).toFixed(1)+'%'}<small>${x.correct} / ${x.hours} hours</small><td class="${p.orders?tone(p.net):''}">${p.orders?signed(p.net):'—'}<small>${p.orders?p.won+' / '+p.orders+' won':'Collecting prices'}</small></tr>`}
+ return `<div class="signalCard"><small>Signal at :15</small><div class="table"><table><thead><tr><th>Rule<th>Accuracy<th>Paper result, $${s.paper_stake} each<tbody>${s.signal?row('Filter + 15 min','The models’ filter passed and the first 15 minutes confirmed the call',s.signal):''}${row('15-min confirmed','Bitcoin moved the forecast’s way in the first 15 minutes',s.confirmed)}${row('Follow the price','No model: whichever way the first 15 minutes went',s.follow_price)}</table></div><p>PDQ adds value only when it beats the last row. Paper results use the Polymarket order book just after :15, with fees. ${s.paper_since?'Prices recorded since '+shortDay(s.paper_since)+'.':'Price recording has just started.'} No real orders are placed.</p></div>`
 }
 function livePanel(){
  return `<div id="livePanel"><div class="liveNumbers"></div>
@@ -30,6 +44,7 @@ function switchRecord(old){
  if(!old)renderMarket()
 }
 function renderMarket(){
+ const sn=$('#signalNow'),st=signalNow();if(sn&&sn.dataset.last!==st){sn.dataset.last=st;sn.innerHTML=st}
  const c=$('#curve')
  if(!c||!c.clientWidth||document.hidden)return
  const now=Date.now(),start=Math.floor(now/hourMs)*hourMs,from=start-2*hourMs,end=start+hourMs,f=currentCall(),ref=f?.reference_price,price=latestPrice()

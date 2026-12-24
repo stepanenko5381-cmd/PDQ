@@ -73,7 +73,7 @@ function selectHour(i){
 function chooseSet(i){
  bunch=i
  let ss=sets[i],hits=ss.filter(r=>r[6]).length
- $('.proof').innerHTML='<small>' + rangeLabel + ' · UTC</small><h1>'+accuracy(ss)+'<i>%</i></h1><p>'+fmt(hits)+' correct forecasts in '+fmt(ss.length)+' scored hours. Flat closes are excluded.</p><div class="ref">'+['All scored hours','Up calls','Down calls'].map((label,k)=>'<button class="pick '+(i===k?'sel':'')+'" aria-pressed="'+(i===k)+'" onclick="chooseSet('+k+')">'+label+'<b>'+accuracy(sets[k])+'%</b></button>').join('')+'</div><button class="cta" onclick="series(bunch)">Open archive '+arrow()+'</button>'
+ $('.proof').innerHTML='<small>' + rangeLabel + ' · UTC</small><h1>'+accuracy(ss)+'<i>%</i></h1><p>'+fmt(hits)+' correct forecasts in '+fmt(ss.length)+' scored hours. Flat closes are excluded.</p><div class="ref">'+setNames.map((label,k)=>'<button class="pick '+(i===k?'sel':'')+'" aria-pressed="'+(i===k)+'" onclick="chooseSet('+k+')">'+label+'<b>'+accuracy(sets[k])+'%</b></button>').join('')+'</div><button class="cta" onclick="series(bunch)">Open archive '+arrow()+'</button>'
 }
 function start(){
  grain()

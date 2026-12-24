@@ -241,3 +241,8 @@ summary{list-style:none;cursor:pointer}summary:after{content:'+';float:right;col
 .realMoney{border:1px solid var(--hair);padding:22px 2vw 6px;margin:32px 0 8px}.realMoney>small a{color:var(--accent)}.realMoney .steps{margin:14px 0}.realMoney .steps>div{border-top:1px solid var(--hair);padding:20px 0}.realMoney .steps h2{margin:15px 0;font-weight:450}.betKey{color:#6fdc9a}html[data-theme=light] .betKey{color:#1f7a4a}dialog a{color:var(--accent)}
 @media(max-width:780px){.realMoney{padding:16px 4vw 2px}.realMoney .steps>div{display:grid;grid-template-columns:1fr 1fr;align-items:center;font-size:12px;padding:10px 0}.realMoney .steps h2{grid-area:1/2/3/3;text-align:right;font-size:34px;margin:0}}
 .keyline .betKey:before{display:none}
+
+.signalNow{margin:0 0 22px;font-size:17px;line-height:1.5}.signalNow b{margin-right:10px;font-weight:600}
+.signalCard{margin:0 0 54px}.signalCard td small{display:block;margin-top:4px;opacity:.7;text-transform:none;letter-spacing:0}.signalCard td{vertical-align:top}.signalCard p{margin-top:14px}
+@media(max-width:700px){.signalCard th,.signalCard td{white-space:normal;padding-right:12px}.signalCard table{min-width:0}}
+@media(max-width:780px){.signalCard .table :is(td,th):nth-child(3),#history .table :is(td,th):nth-child(3){display:table-cell}#history .table :is(td,th):nth-child(5){display:none}}

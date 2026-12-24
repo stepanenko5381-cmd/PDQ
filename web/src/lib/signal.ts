@@ -16,11 +16,13 @@ export function filterPassed(r: ForecastRecord): boolean | null {
   const w = r.event.ensembles?.wide, n = r.event.ensembles?.nn;
   if (!w || !n) return null;
   if (w.direction !== n.direction) return false;
-  if (typeof w.threshold_passed === "boolean" && typeof n.threshold_passed === "boolean") return w.threshold_passed && n.threshold_passed;
+  const f = r.event.filters ?? {}, wide = w.threshold_passed ?? f.wide_threshold_passed, nn = n.threshold_passed ?? f.nn_threshold_passed;
+  if (typeof wide === "boolean" && typeof nn === "boolean") return wide && nn;
   // Fallback limits live in the server settings only: "wideMin,wideMax,nnMin,nnMax" in percent.
-  const box = (process.env.PDQ_FILTER_LIMITS ?? "").split(",").map(Number);
+  const box = (process.env.PDQ_FILTER_LIMITS ?? "").split(",").map(Number), pct = (x: number) => (x <= 1 ? x * 100 : x);
   if (box.length !== 4 || box.some(x => !Number.isFinite(x) || x <= 0)) return null;
-  return w.confidence_pct >= box[0] && w.confidence_pct <= box[1] && n.confidence_pct >= box[2] && n.confidence_pct <= box[3];
+  const wc = pct(w.confidence_pct), nc = pct(n.confidence_pct);
+  return wc >= box[0] && wc <= box[1] && nc >= box[2] && nc <= box[3];
 }
 
 export type CheckState = "PENDING" | "CONFIRMED" | "NOT_CONFIRMED" | "FLAT" | "NO_DATA";
