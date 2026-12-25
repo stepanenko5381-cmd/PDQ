@@ -32,6 +32,7 @@ Honest limits:
 - **The sample is small.** 168 hours cannot yet tell this result apart from chance. The figure will move.
 - **Earlier results are not included.** Forecasts and Polymarket bets made before 18 Dec 2026, 18:00 UTC came from the previous engine and do not count here. Its exports stay in [`web/public/data`](web/public/data).
 - **No hour has an on-chain proof yet.** The Solana forecast registry is not live, so every proof shows as pending.
+- **The signal filter changed once.** It was replaced on 22 Dec 2026, 20:00 UTC. Each hour is scored with the filter in force at the time, never recalculated for past hours ([verdicts](web/src/data/filter-verdicts.json)).
 - **Accuracy is not profit.** It measures direction only, before prices, fees and slippage.
 - **Outputs are public, model internals are not.** The feed has no model confidences, features or parameters.
 

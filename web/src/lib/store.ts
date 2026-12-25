@@ -26,6 +26,8 @@ export interface HourCheck { open: number; p15: number }
 
 interface DB {
   checks?: Record<string, HourCheck>;
+  /** Signal filter verdict per hour, as posted at the time (lib/channel.ts). */
+  verdicts?: Record<string, boolean>;
   sessions?: Record<string, { wallet:string; created:number; expires:number }>;
   forecasts: Record<string, ForecastRecord>;
   nonces: Record<string, Nonce>;

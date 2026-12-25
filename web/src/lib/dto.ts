@@ -1,5 +1,6 @@
 // Explicit allowlists. Public DTO must never include premium fields.
 import { proofState, publishedOnTime } from "./proof";
+import { NEW_FILTER_SINCE } from "./channel";
 import { entrySignal, filterPassed, m15 } from "./signal";
 import type { ForecastRecord } from "./types";
 
@@ -39,7 +40,8 @@ export function toPremium(r: ForecastRecord) {
     ensembles: e.ensembles ?? null,
     models: e.models ?? [],
     market_analysis: e.market_analysis ?? null,
-    filters: e.filters ?? null,
+    // The flags sent with the forecast belong to the first filter; since the change only the new verdict counts.
+    filters: Date.parse(e.timestamps.period_start) < NEW_FILTER_SINCE ? e.filters ?? null : f === null ? null : { signal_filter: f },
     trade_decision: e.trade_decision?.action && e.trade_decision.action !== "WAIT" ? e.trade_decision : action ? { ...e.trade_decision, action } : e.trade_decision ?? null,
     m15_confirmation: e.m15_confirmation?.checked_at ? e.m15_confirmation : {
       required: true, status: c.state, checked_at: c.price == null ? null : new Date(Date.parse(e.timestamps.period_start) + 900_000).toISOString(),
