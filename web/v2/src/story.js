@@ -72,8 +72,8 @@ function selectHour(i){
 }
 function chooseSet(i){
  bunch=i
- const all=sets[0],row=(label,rate,paper)=>label+'<b>'+rate+'</b><b class="moneyCell">'+paper+'</b>'
- $('.proof').innerHTML='<small>' + rangeLabel + ' · UTC</small><h1>'+accuracy(all)+'<i>%</i></h1><p>'+fmt(hitsIn(all))+' correct in '+fmt(all.length)+' scored hours. '+(thin(i)?'Filter + 15 min has '+sets[2].length+' signals: too few to judge.':'Flat closes are excluded.')+'</p><div class="ref rules"><div class="pick head">Rule<b>Correct</b><b class="moneyCell">Paper, $100</b></div>'+setNames.map((label,k)=>'<button class="pick '+(i===k?'sel':'')+'" aria-pressed="'+(i===k)+'" onclick="chooseSet('+k+')">'+row(label,rateOf(k),ruleKeys[k]?paperOf(ruleKeys[k]):'—')+'</button>').join('')+'<div class="pick">'+row('Follow the price, no model',accuracy(priceRule)+'%',paperOf('follow_price'))+'</div></div><button class="cta" onclick="series(bunch)">Open archive '+arrow()+'</button>'
+ const all=sets[0],row=(label,rate,n)=>label+'<b>'+rate+'</b><b class="hoursCell">'+fmt(n)+'</b>'
+ $('.proof').innerHTML='<small>' + rangeLabel + ' · UTC</small><h1>'+accuracy(all)+'<i>%</i></h1><p>'+fmt(hitsIn(all))+' correct in '+fmt(all.length)+' scored hours. '+(thin(i)?'Filter + 15 min has '+sets[2].length+' signals: too few to judge.':'Flat closes are excluded.')+'</p><div class="ref rules"><div class="pick head">Rule<b>Correct</b><b class="hoursCell">Hours</b></div>'+setNames.map((label,k)=>'<button class="pick '+(i===k?'sel':'')+'" aria-pressed="'+(i===k)+'" onclick="chooseSet('+k+')">'+row(label,rateOf(k),sets[k].length)+'</button>').join('')+'<div class="pick">'+row('Follow the price, no model',accuracy(priceRule)+'%',priceRule.length)+'</div></div><button class="cta" onclick="series(bunch)">Open archive '+arrow()+'</button>'
 }
 function start(){
  grain()

@@ -4,7 +4,7 @@ import { context } from "./lib/coingecko";
 import { buildHistory } from "./lib/history";
 import { collectChecks } from "./lib/signal";
 
-// 15-minute check of every hour (Binance), plus a Polymarket paper price taken just after :15.
+// 15-minute check of every hour (Binance).
 setTimeout(collectChecks, 3_000);
 setInterval(collectChecks, 5_000);
 
