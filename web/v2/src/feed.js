@@ -1,6 +1,8 @@
 let feed=snapshot?.feed||{offline:true}
-const since=snapshot?.since||'2026-12-20T08:00:00Z',log=snapshot?.rows||[]
-// Row: [hour, up, model filter 1/0/null, 15-minute check 1/0/null, open, close, correct|null, proof]
+const since=snapshot?.since||'2026-12-18T18:00:00Z',log=snapshot?.rows||[]
+// Row: [hour, up, model filter 1/0/null, 15-minute check 1/0/null, open, close, correct|null, proof, Telegram publication time|null]
+const fromTelegram=log.filter(r=>r[8]).length
+const sourceNote=fromTelegram?'The first '+fromTelegram+' hours were published in our Telegram channel before the engine was connected to the site. All of them are included, hits and misses.':''
 const hasFilter=log.some(r=>r[2]!=null)
 const setNames=['Every hour','15-min confirmed',hasFilter?'Filter + 15 min':'Not confirmed']
 const minSignals=100

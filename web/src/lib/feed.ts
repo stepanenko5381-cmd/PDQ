@@ -8,6 +8,7 @@ import { resolvePending } from "./outcome";
 import { proofState, publishedOnTime } from "./proof";
 import { entrySignal, signalStats } from "./signal";
 import { read } from "./store";
+import { telegramRecords } from "./telegram";
 import type { ForecastRecord } from "./types";
 
 const H = 3_600_000;
@@ -22,9 +23,11 @@ export function mode(): "engine" | "demo" {
 }
 
 export function records(): ForecastRecord[] {
-  const m = mode(), since = Date.parse(config.statsSince);
-  return read(db => Object.values(db.forecasts))
-    .filter(r => (m === "engine" ? r.source === "engine" && Date.parse(r.event.timestamps.period_start) >= since : r.source === "mock"))
+  const m = mode(), since = Date.parse(config.statsSince), direct = Math.max(since, Date.parse(config.siteSince));
+  const start = (r: ForecastRecord) => Date.parse(r.event.timestamps.period_start);
+  const stored = read(db => Object.values(db.forecasts));
+  if (m === "demo") return stored.filter(r => r.source === "mock").sort((a, b) => b.forecast_id.localeCompare(a.forecast_id));
+  return [...stored.filter(r => r.source === "engine" && start(r) >= direct), ...telegramRecords.filter(r => start(r) >= since && start(r) < direct)]
     .sort((a, b) => b.forecast_id.localeCompare(a.forecast_id));
 }
 

@@ -8,23 +8,29 @@ Built for two Solana hackathons (Dec 2026):
 
 ## Track record: the current engine, every hour
 
-The record starts on **20 Dec 2026, 08:00 UTC**, with the current engine. Live numbers: [archive](https://pdq.world/#archive) · [JSON](https://pdq.world/api/v1/forecasts/history?window=all&limit=500).
+The record starts on **18 Dec 2026, 18:00 UTC**, with the current engine. Live numbers: [archive](https://pdq.world/#archive) · [JSON](https://pdq.world/api/v1/forecasts/history?window=all&limit=500).
 
-Snapshot on 24 Dec 2026, 21:00 UTC:
+Snapshot on 25 Dec 2026, 18:00 UTC:
 
 | | Correct / scored | Direction accuracy |
 |---|---|---|
-| **Every hour** | 58 / 109 | **53.2%** |
-| Up calls | 38 / 64 | 59.4% |
-| Down calls | 20 / 45 | 44.4% |
+| **Every hour** | 88 / 168 | **52.4%** |
+| Up calls | 54 / 91 | 59.3% |
+| Down calls | 34 / 77 | 44.2% |
+| First 38 hours, from Telegram | 24 / 38 | 63.2% |
+| Since 20 Dec 08:00, straight to the site | 64 / 130 | 49.2% |
+| Confirmed by the first 15 minutes | 56 / 80 | 70.0% |
+| Follow the first 15 minutes, no model | 112 / 168 | 66.7% |
 
-All 109 closed hours in this period were published on time; none were missed.
+All 168 closed hours in this period were published on time; none were missed.
+
+The first 38 hours were published in our Telegram channel, each within 45 seconds of the hour, before the engine was connected to the site. All of them are included, hits and misses ([data](web/src/data/telegram-history.json)).
 
 How an hour is scored: the forecast must reach the site within 2 minutes of the hour. It is correct when the Binance BTCUSDT hourly close lands on the called side of the opening price. Flat closes are excluded, and misses stay in the archive.
 
 Honest limits:
-- **The sample is small.** 109 hours cannot yet tell this result apart from chance. The figure will move.
-- **Earlier results are not included.** Forecasts and Polymarket bets made before 20 Dec 2026 came from the previous engine and do not count here. Its exports stay in [`web/public/data`](web/public/data).
+- **The sample is small.** 168 hours cannot yet tell this result apart from chance. The figure will move.
+- **Earlier results are not included.** Forecasts and Polymarket bets made before 18 Dec 2026, 18:00 UTC came from the previous engine and do not count here. Its exports stay in [`web/public/data`](web/public/data).
 - **No hour has an on-chain proof yet.** The Solana forecast registry is not live, so every proof shows as pending.
 - **Accuracy is not profit.** It measures direction only, before prices, fees and slippage.
 - **Outputs are public, model internals are not.** The feed has no model confidences, features or parameters.

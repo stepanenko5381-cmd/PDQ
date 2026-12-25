@@ -247,3 +247,4 @@ summary{list-style:none;cursor:pointer}summary:after{content:'+';float:right;col
 
 .rules .pick b{margin-left:auto}.rules .pick .hoursCell{margin-left:0;width:4.4em;text-align:right}.rules .head{opacity:.65}.rules .pick{cursor:default}.rules button.pick{cursor:pointer}
 @media(max-width:700px){.sampleChoices{flex-wrap:wrap;column-gap:16px}.sampleChoices button{font-size:13px;white-space:nowrap}}
+.tg{display:block;margin-top:3px;font-size:11px;opacity:.65;text-transform:none;letter-spacing:0}

@@ -7,7 +7,7 @@ export function toPublic(r: ForecastRecord) {
   const e = r.event, c = m15(r), closed = Date.parse(e.timestamps.period_end) <= Date.now();
   return {
     forecast_id: r.forecast_id,
-    source: r.source,                       // "mock" until the engine is connected
+    source: r.source,                       // "engine", or "telegram" for hours published there before the engine was connected
     model_version: e.system.model_bundle_id,
     asset: e.market.asset,
     symbol: e.market.symbol,
@@ -25,7 +25,7 @@ export function toPublic(r: ForecastRecord) {
     m15_check: c.state,                   // public: anyone can recompute it from Binance 15-minute candles
     filter_passed: closed ? filterPassed(r) : null, // the running hour's filter is part of Early Access
     proof: r.proof ?? null,
-    proof_state: proofState(r),           // VERIFIED | PENDING | LATE | UNVERIFIED | DEMO
+    proof_state: r.source === "telegram" ? "TELEGRAM" : proofState(r), // TELEGRAM | VERIFIED | PENDING | LATE | UNVERIFIED | DEMO
   };
 }
 

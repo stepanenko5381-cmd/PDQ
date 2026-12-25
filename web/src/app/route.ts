@@ -13,10 +13,10 @@ const CSP = "default-src 'none'; connect-src 'self'; script-src 'unsafe-inline';
 
 export async function GET() {
   await prepare();
-  // Archive rows of the current engine (since PDQ_STATS_SINCE): on time, resolved. [hour, up, filter|null, 15-minute check|null, ref, close, correct|null, proof]
-  const rows = records().filter(r => r.source === "engine" && publishedOnTime(r)).map(toPublic)
+  // Archive rows of the current engine (since PDQ_STATS_SINCE): on time, resolved. [hour, up, filter|null, 15-minute check|null, ref, close, correct|null, proof, Telegram publication time|null]
+  const rows = records().filter(r => r.source !== "mock" && publishedOnTime(r)).map(toPublic)
     .filter(f => (f.direction === "UP" || f.direction === "DOWN") && ["CORRECT", "INCORRECT", "FLAT"].includes(f.outcome.status) && Number.isFinite(f.reference_price) && Number.isFinite(f.outcome.close_price))
-    .map(f => [f.period_start.slice(0, 13).replace("T", " "), +(f.direction === "UP"), f.filter_passed == null ? null : +f.filter_passed, f.m15_check === "CONFIRMED" ? 1 : f.m15_check === "NOT_CONFIRMED" ? 0 : null, f.reference_price, f.outcome.close_price, f.outcome.status === "FLAT" ? null : +(f.outcome.status === "CORRECT"), f.proof_state]);
+    .map(f => [f.period_start.slice(0, 13).replace("T", " "), +(f.direction === "UP"), f.filter_passed == null ? null : +f.filter_passed, f.m15_check === "CONFIRMED" ? 1 : f.m15_check === "NOT_CONFIRMED" ? 0 : null, f.reference_price, f.outcome.close_price, f.outcome.status === "FLAT" ? null : +(f.outcome.status === "CORRECT"), f.proof_state, f.source === "telegram" ? f.received_at.slice(11, 19) : null]);
   const r = latest();
   const feed = { latest: r ? toPublic(r) : null, stale: r ? Date.parse(r.event.timestamps.period_end) <= Date.now() : null, stats: stats(null), updated: Date.now() };
   const inject = JSON.stringify({ rows, since: config.statsSince, feed, legal: LEGAL, offer: { network: config.network, usd: config.priceUsd, days: config.accessDays, ttl: config.quoteTtlSec, enabled: !!config.treasury } }).replaceAll("<", "\\u003c");

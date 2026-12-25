@@ -14,7 +14,9 @@ export const config = {
   appDomain: env("PDQ_APP_DOMAIN", "localhost:3000"),
   dataDir: env("PDQ_DATA_DIR", ".data"),
   // First hour of the current engine. Earlier forecasts stay in storage but are left out of every public list and statistic.
-  statsSince: env("PDQ_STATS_SINCE", "2026-12-20T08:00:00Z")!,
+  statsSince: env("PDQ_STATS_SINCE", "2026-12-18T18:00:00Z")!,
+  // First hour the current engine delivered straight to the site. The hours before it come from Telegram.
+  siteSince: "2026-12-20T08:00:00Z",
   marketDataBase: env("PDQ_MARKET_DATA_BASE", "https://data-api.binance.vision"),
 };
 

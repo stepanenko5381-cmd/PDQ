@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   const { log, engine, lastEngine, fields } = read(db => {
     const eng = Object.values(db.forecasts).filter(r => r.source === "engine");
-    const now = eng.filter(r => r.event.timestamps.period_start >= config.statsSince && r.event.prediction.direction);
+    const now = eng.filter(r => r.event.timestamps.period_start >= config.siteSince && r.event.prediction.direction);
     const has = (f: (e: (typeof now)[number]["event"]) => unknown) => now.filter(r => f(r.event) != null).length;
     const fields = { forecasts: now.length, ensembles: has(e => e.ensembles?.wide && e.ensembles?.nn), ensemble_confidence: has(e => e.ensembles?.wide?.confidence_pct), threshold_flags: has(e => e.ensembles?.wide?.threshold_passed), models: has(e => e.models?.length || null), filters: has(e => e.filters && Object.keys(e.filters).length ? 1 : null), trade_decision: has(e => e.trade_decision?.action), m15_confirmed: has(e => e.m15_confirmation?.confirmed),
       filter_flags: now.reduce<Record<string, number>>((n, r) => { for (const [k, v] of Object.entries(r.event.filters ?? {})) n[k.slice(0, 40)] = (n[k.slice(0, 40)] ?? 0) + +(v === true); return n; }, {}) };

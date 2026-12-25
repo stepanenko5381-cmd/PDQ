@@ -41,7 +41,7 @@ export interface ForecastRecord {
   event: ForecastEvent;            // full (private) payload, latest revision
   revisions: string[];             // event_ids applied, for idempotency
   received_at: string;
-  source: "engine" | "mock";
+  source: "engine" | "mock" | "telegram"; // telegram = published before the engine was connected (lib/telegram.ts)
   outcome?: Outcome;
   proof?: Proof;
 }
