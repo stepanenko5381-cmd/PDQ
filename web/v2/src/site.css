@@ -246,3 +246,6 @@ summary{list-style:none;cursor:pointer}summary:after{content:'+';float:right;col
 .signalCard{margin:0 0 54px}.signalCard td small{display:block;margin-top:4px;opacity:.7;text-transform:none;letter-spacing:0}.signalCard td{vertical-align:top}.signalCard p{margin-top:14px}
 @media(max-width:700px){.signalCard th,.signalCard td{white-space:normal;padding-right:12px}.signalCard table{min-width:0}}
 @media(max-width:780px){.signalCard .table :is(td,th):nth-child(3),#history .table :is(td,th):nth-child(3){display:table-cell}#history .table :is(td,th):nth-child(5){display:none}}
+
+.rules .pick b{margin-left:auto}.rules .pick .moneyCell{margin-left:0;width:6.4em;text-align:right}.rules .head{opacity:.65}.rules .pick{cursor:default}.rules button.pick{cursor:pointer}
+@media(max-width:700px){.sampleChoices{flex-wrap:wrap;column-gap:16px}.sampleChoices button{font-size:13px;white-space:nowrap}}

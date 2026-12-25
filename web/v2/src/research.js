@@ -69,7 +69,7 @@ function sampleView(i){
  const s=sampleList[i]
  trail=s.slice(0,24).reverse()
  document.querySelectorAll('.sampleChoices button').forEach((b,k)=>b.setAttribute('aria-pressed',k===i))
- $('#sampleRead').innerHTML='<div class="rate">'+accuracy(s)+'<i>%</i>'+'</div><div class="scoreline">'+fmt(s.filter(r=>r[6]).length)+' correct / '+fmt(s.length)+' scored</div><p>'+(i?rangeLabel+' · '+(100*s.length/(sampleList[1].length||1)).toFixed(1)+'% of scored hours.':'Latest 24 closed records · Flat closes excluded.')+'</p>'
+ $('#sampleRead').innerHTML='<div class="rate">'+(i&&thin(i-1)?hitsIn(s)+'<i>/</i>'+s.length:accuracy(s)+'<i>%</i>')+'</div><div class="scoreline">'+fmt(s.filter(r=>r[6]).length)+' correct / '+fmt(s.length)+' scored</div><p>'+(i&&thin(i-1)?'Too few signals to judge. ':'')+(i?rangeLabel+' · '+(100*s.length/(sampleList[1].length||1)).toFixed(1)+'% of scored hours.':'Latest 24 closed records · Flat closes excluded.')+'</p>'+line('Follow the price, no model',accuracy(priceRule)+'%')+(i>1?line('Paper result, this rule',paperOf(ruleKeys[i-1])):'')+line('Paper result, follow the price',paperOf('follow_price'))+(paperNote()?'<p>'+paperNote()+'</p>':'')
  const high=Math.max(...trail.map(r=>r[5])),low=Math.min(...trail.map(r=>r[5]))
  $('#plot').innerHTML=trail.map((r,k)=>`<button style="--height:${16+78*(r[5]-low)/(high-low||1)}%;--lag:${k*19}ms" onpointerenter="if(event.pointerType==='mouse')inspectHour(${k})" onfocus="inspectHour(${k})" onclick="inspectHour(${k})" aria-label="${date(r)} UTC · ${resultText(r)}"><i></i><b>${r[6]?'✓':'×'}</b></button>`).join('')
  if(trail.length)inspectHour(trail.length-1);else $('#readout').innerHTML='<p>No closed hours yet.</p>'

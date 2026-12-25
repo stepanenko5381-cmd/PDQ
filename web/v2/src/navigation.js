@@ -1,5 +1,18 @@
 const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches,clamp=x=>Math.min(1,Math.max(0,x)),ease=x=>clamp(x)**2*(3-2*clamp(x)),mix=(a,b,t)=>'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*t)).join(',')+')'
 const sets=[0,1,2].map(k=>log.filter(r=>r[6]!=null&&subset(r,k))),accuracy=d=>d.length?(100*d.filter(r=>r[6]).length/d.length).toFixed(1):'—'
+// Filter + 15 min shows a count, not a percentage, until it has enough signals to mean something.
+const hitsIn=d=>d.filter(r=>r[6]).length
+const thin=k=>k===2&&hasFilter&&sets[2].length<minSignals
+const rateOf=k=>thin(k)?hitsIn(sets[k])+' of '+sets[k].length:accuracy(sets[k])+'%'
+// Benchmark without a model: whichever way the first 15 minutes went.
+const priceRule=sets[0].filter(r=>r[3]!=null).map(r=>[...r.slice(0,6),r[3]?r[6]:+!r[6]])
+// Paper result of a rule: a $100 order on Polymarket just after :15, fees included.
+function paperOf(key){
+ const p=feed.stats?.signals?.[key]?.paper
+ return p?.orders?'<span class="'+tone(p.net)+'">'+signed(p.net)+'</span>':'—'
+}
+const ruleKeys=[null,'confirmed',hasFilter?'signal':'not_confirmed']
+const paperNote=()=>{const s=feed.stats?.signals;return s?.paper_since?'Paper: $'+s.paper_stake+' orders on Polymarket at :15, after fees, since '+shortDay(s.paper_since)+'.':''}
 let scene=0,pause=reduce
 function freeze(){pause=!pause;document.body.classList.toggle('stopped',pause);$('#stop').innerText=pause?(B?'▷ Play':'▶ PLAY'):(B?'Ⅱ Pause':'Ⅱ PAUSE')}
 function progress(){return clamp(scrollY/Math.max(1,journeyRange()))*(B?3:2)}

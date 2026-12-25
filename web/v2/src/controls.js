@@ -27,7 +27,7 @@ const faqTopics=[
  ['Forecasts',[
  ['What does PDQ predict?','Seven models estimate whether Bitcoin will close above or below its Binance BTC/USDT opening price one hour later. The public signal gives a direction, with no price target.'],
  ['Can the direction change at 15 minutes?','The original forecast stays fixed. A WAIT signal can qualify for the strategy after the first 15 minutes. That decision never changes the scored direction.'],
- ['Why are there different accuracy figures?','The archive shows every scored call since '+shortDay(since)+', then the hours confirmed by the first 15 minutes. The latest figure covers the last 24 closed hours. Results of the earlier engine are not included.'],
+ ['Why are there different accuracy figures?','The archive shows every scored call since '+shortDay(since)+', then the hours confirmed by the first 15 minutes. By then part of the move has happened, so we compare it with simply following the price. Filter + 15 min shows a count until it has '+minSignals+' signals. The latest figure covers the last 24 closed hours. Results of the earlier engine are not included.'],
  ['What comes next?','PDQ is researching closing prices and move size. Range and uncertainty estimates are planned.']
  ]],
  ['Access',[

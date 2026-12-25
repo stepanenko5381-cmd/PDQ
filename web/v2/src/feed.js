@@ -3,6 +3,7 @@ const since=snapshot?.since||'2026-12-20T08:00:00Z',log=snapshot?.rows||[]
 // Row: [hour, up, model filter 1/0/null, 15-minute check 1/0/null, open, close, correct|null, proof]
 const hasFilter=log.some(r=>r[2]!=null)
 const setNames=['Every hour','15-min confirmed',hasFilter?'Filter + 15 min':'Not confirmed']
+const minSignals=100
 const checkText=v=>v==null?'No data':v?'Confirmed':'Not confirmed'
 const periods=[...new Set(log.map(r=>r[0].slice(0,7)))].reverse()
 const shortDay=t=>new Date(t).toLocaleDateString('en-GB',{day:'2-digit',month:'short',timeZone:'UTC'})
