@@ -13,7 +13,7 @@ function tapeUpdate(){
  const f=currentCall(),q=latestPrice()
  const list=[['BTC / USDT',q?usd(q):'—'],['Hourly call',f?localHM(Date.parse(f.period_start))+' local · '+escapeText(f.direction):'Waiting'],['Reference',f?.reference_price?usd(f.reference_price):'—']]
  if(perps&&Number.isFinite(perps.funding_oi_weighted_pct)&&Number.isFinite(perps.open_interest_usd))list.push(['Funding · CoinGecko',perps.funding_oi_weighted_pct.toFixed(4)+'%'],['Open interest','$'+(perps.open_interest_usd/1e9).toFixed(2)+'B'])
- list.push(['Last 24 closed · Accuracy',accuracy(sampleList[0])+'%'],['Since '+shortDay(since)+' · All hours',accuracy(sampleList[1])+'%'],['15-min confirmed',accuracy(sampleList[2])+'%'],['Follow the price · No model',accuracy(priceRule)+'%'])
+ list.push(['Last 24 closed · Accuracy',accuracy(sampleList[0])+'%'],['Since '+shortDay(since)+' · All hours',accuracy(sampleList[1])+'%'],['15-min confirmed',accuracy(sampleList[1+setNames.indexOf('15-min confirmed')])+'%'],['Follow the price · No model',accuracy(priceRule)+'%'])
  const row=list.map(([a,b])=>'<span>'+a+' <strong>'+b+'</strong></span>').join('')
  el.innerHTML='<div>'+row+'</div><div aria-hidden="true">'+row+'</div>'
 }
@@ -29,7 +29,7 @@ function signalCard(){
  const s=feed.stats?.signals
  if(!s?.follow_price?.hours)return ''
  const row=(name,note,x,few)=>`<tr><td><strong>${name}</strong><small>${note}</small><td>${x.accuracy==null?'—':few?x.correct+' of '+x.hours:(100*x.accuracy).toFixed(1)+'%'}<small>${few?'Too few to judge':x.correct+' / '+x.hours+' hours'}</small></tr>`
- return `<div class="signalCard"><small>Signal at :15</small><div class="table"><table><thead><tr><th>Rule<th>Accuracy<tbody>${s.signal?row('Filter + 15 min','The models’ filter passed and the first 15 minutes confirmed the call',s.signal,s.signal.hours<minSignals):''}${row('15-min confirmed','Bitcoin moved the forecast’s way in the first 15 minutes',s.confirmed)}${row('Follow the price','No model: whichever way the first 15 minutes went',s.follow_price)}</table></div><p>PDQ adds value only when it beats the last row. Filter + 15 min shows a percentage after ${minSignals} signals.</p></div>`
+ return `<div class="signalCard"><small>Signal at :15</small><div class="table"><table><thead><tr><th>Rule<th>Accuracy<tbody>${s.filter?row('Filter only','The models’ filter passed, whatever the first 15 minutes did',s.filter,s.filter.hours<minSignals):''}${s.signal?row('Filter + 15 min','The models’ filter passed and the first 15 minutes confirmed the call',s.signal,s.signal.hours<minSignals):''}${row('15-min confirmed','Bitcoin moved the forecast’s way in the first 15 minutes',s.confirmed)}${row('Follow the price','No model: whichever way the first 15 minutes went',s.follow_price)}</table></div><p>PDQ adds value only when it beats the last row. Filter rules show a percentage after ${minSignals} signals.</p></div>`
 }
 function livePanel(){
  return `<div id="livePanel"><div class="liveNumbers"></div>

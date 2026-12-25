@@ -72,7 +72,7 @@ interface Score { hours: number; correct: number; accuracy: number | null }
 /** Direction accuracy on every closed on-time hour. */
 export function signalStats(records: ForecastRecord[]) {
   const blank = (): Score => ({ hours: 0, correct: 0, accuracy: null });
-  const out = { signal: blank(), confirmed: blank(), not_confirmed: blank(), follow_price: blank() };
+  const out = { filter: blank(), signal: blank(), confirmed: blank(), not_confirmed: blank(), follow_price: blank() };
   let filterHours = 0;
   for (const r of records) {
     const close = r.outcome?.close_price, c = checkAt(startOf(r)), d = r.event.prediction.direction;
@@ -82,8 +82,9 @@ export function signalStats(records: ForecastRecord[]) {
     const add = (s: Score, ok: boolean) => { s.hours++; s.correct += +ok; };
     add(out.follow_price, confirmed ? hit : !hit);
     add(confirmed ? out.confirmed : out.not_confirmed, hit);
+    if (f) add(out.filter, hit);
     if (f && confirmed) add(out.signal, hit);
   }
   for (const s of Object.values(out)) { s.accuracy = s.hours ? +(s.correct / s.hours).toFixed(4) : null; }
-  return { ...out, signal: filterHours ? out.signal : null, filter_hours: filterHours };
+  return { ...out, filter: filterHours ? out.filter : null, signal: filterHours ? out.signal : null, filter_hours: filterHours };
 }

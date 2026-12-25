@@ -63,7 +63,7 @@ function phase(i){
  document.querySelectorAll('.phase button').forEach((el,k)=>el.setAttribute('aria-pressed',i===k))
  $('#phaseCopy').innerHTML='<span>'+phases[i][1]+'</span>'
 }
-const sampleList=[log.slice(0,24).filter(r=>r[6]!=null),...[0,1,2].map(i=>log.filter(r=>r[6]!=null&&subset(r,i)))]
+const sampleList=[log.slice(0,24).filter(r=>r[6]!=null),...rules.map((_,i)=>log.filter(r=>r[6]!=null&&subset(r,i)))]
 let trail=[]
 function sampleView(i){
  const s=sampleList[i]
@@ -90,7 +90,7 @@ function research(){
  <div id="phaseCopy" aria-live="polite"></div><a href="#method">Read the method ↗</a></div></section>
  <section class="essay trace" id="chart"><div class="chartSwitch"><button aria-pressed="true" onclick="switchRecord(false)">This hour, <i>live.</i></button><button aria-pressed="false" onclick="switchRecord(true)">The record</button></div><p class="signalNow" id="signalNow" aria-live="polite">${signalNow()}</p>${livePanel()}<div id="past" hidden><div class="scoreHead"><div class="sampleChoices">${['Latest',...setNames].map((name,i)=>`<button onclick="sampleView(${i})">${name}</button>`).join('')}</div></div>
  <div class="recordBody"><div><small>Direction accuracy</small><div id="sampleRead" aria-live="polite"></div></div><div class="strip"><small>Up to 24 closes in selection · Choose an hour</small><div id="plot"></div><div id="readout"></div></div></div>
- <details><summary>How to read these figures</summary><p>Latest uses the last 24 closed records. All hours covers every scored call since ${shortDay(since)}. 15-min confirmed keeps the hours when Bitcoin moved the forecast’s way in the first 15 minutes. Part of that gain comes from the move itself, so the archive compares it with simply following the price. Each bar shows the relative closing price, with a check for a correct direction and a cross for a miss. These percentages measure direction only.</p></details></div></section>
+ <details><summary>How to read these figures</summary><p>Latest uses the last 24 closed records. All hours covers every scored call since ${shortDay(since)}. Filter only keeps the hours that passed the engine’s own filter. 15-min confirmed keeps the hours when Bitcoin moved the forecast’s way in the first 15 minutes. Part of that gain comes from the move itself, so the archive compares it with simply following the price. Each bar shows the relative closing price, with a check for a correct direction and a cross for a miss. These percentages measure direction only.</p></details></div></section>
  <section class="essay audit" id="verification"><div><small>Publication & verification</small><h2>On time<i>?</i><br>On chain<i>?</i></h2><p>Both clocks start at the hour. PDQ has <strong>120 seconds</strong> to receive a call for scoring. Solana has <strong>60 seconds</strong> to confirm a timely proof.</p><p>A call can arrive on time while its proof is still pending. The closing price decides whether the call was right.</p><a href="#archive">See the archive ↗</a></div>
  <div id="auditRead">${auditView()}</div></section></div>`
 }

@@ -4,7 +4,10 @@ const since=snapshot?.since||'2026-12-18T18:00:00Z',log=snapshot?.rows||[]
 const fromTelegram=log.filter(r=>r[8]).length
 const sourceNote=fromTelegram?'The first '+fromTelegram+' hours were published in our Telegram channel before the engine was connected to the site. All of them are included, hits and misses.':''
 const hasFilter=log.some(r=>r[2]!=null)
-const setNames=['Every hour','15-min confirmed',hasFilter?'Filter + 15 min':'Not confirmed']
+// [name, which hours it keeps, show a count instead of a percentage while the sample is small]
+const rules=hasFilter?[['Every hour',()=>true],['Filter only',r=>r[2]===1,true],['15-min confirmed',r=>r[3]===1],['Filter + 15 min',r=>r[2]===1&&r[3]===1,true]]
+ :[['Every hour',()=>true],['15-min confirmed',r=>r[3]===1],['Not confirmed',r=>r[3]===0]]
+const setNames=rules.map(r=>r[0])
 const minSignals=100
 const checkText=v=>v==null?'No data':v?'Confirmed':'Not confirmed'
 const periods=[...new Set(log.map(r=>r[0].slice(0,7)))].reverse()

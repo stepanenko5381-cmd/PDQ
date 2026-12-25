@@ -1,8 +1,8 @@
 const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches,clamp=x=>Math.min(1,Math.max(0,x)),ease=x=>clamp(x)**2*(3-2*clamp(x)),mix=(a,b,t)=>'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*t)).join(',')+')'
-const sets=[0,1,2].map(k=>log.filter(r=>r[6]!=null&&subset(r,k))),accuracy=d=>d.length?(100*d.filter(r=>r[6]).length/d.length).toFixed(1):'—'
-// Filter + 15 min shows a count, not a percentage, until it has enough signals to mean something.
+const sets=rules.map((_,k)=>log.filter(r=>r[6]!=null&&subset(r,k))),accuracy=d=>d.length?(100*d.filter(r=>r[6]).length/d.length).toFixed(1):'—'
+// A filter rule shows a count, not a percentage, until it has enough signals to mean something.
 const hitsIn=d=>d.filter(r=>r[6]).length
-const thin=k=>k===2&&hasFilter&&sets[2].length<minSignals
+const thin=k=>!!rules[k][2]&&sets[k].length<minSignals
 const rateOf=k=>thin(k)?hitsIn(sets[k])+' of '+sets[k].length:accuracy(sets[k])+'%'
 // Benchmark without a model: whichever way the first 15 minutes went.
 const priceRule=sets[0].filter(r=>r[3]!=null).map(r=>[...r.slice(0,6),r[3]?r[6]:+!r[6]])
