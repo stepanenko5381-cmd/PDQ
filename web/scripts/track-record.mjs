@@ -1,7 +1,6 @@
-// Builds src/data/track-record.json from the two public CSV files in public/data.
+// Builds src/data/track-record.json from the public CSV file in public/data.
 // Anyone can rerun it: node scripts/track-record.mjs
 // engine-history.csv  : the engine's hourly log exported from its private infrastructure (direction, filter, M15, Binance open/close).
-// polymarket-pred-iq.csv : every bet of the public Polymarket account @pred-iq, read from Polymarket's public Data API.
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,7 +16,7 @@ const csv = f => {
     return Object.fromEntries(cols.map((c, i) => [c, v[i]]));
   });
 };
-const r4 = x => Math.round(x * 10000) / 10000, r2 = x => Math.round(x * 100) / 100;
+const r4 = x => Math.round(x * 10000) / 10000;
 
 /* engine log */
 const H = csv("engine-history.csv").filter(r => r.actual === "UP" || r.actual === "DOWN");
@@ -34,21 +33,5 @@ const engine = {
     return s; })(),
 };
 
-/* Polymarket account */
-const P = csv("polymarket-pred-iq.csv");
-const sum = (rs, k) => rs.reduce((a, r) => a + +r[k], 0);
-const book = rs => ({ n: rs.length, won: rs.filter(r => r.won === "1").length, win_rate: rs.length ? r4(rs.filter(r => r.won === "1").length / rs.length) : null, staked: r2(sum(rs, "stake_usdc")), pnl: r2(sum(rs, "pnl_usdc")) });
-const pm = [...new Set(P.map(r => r.hour_start_utc.slice(0, 7)))].sort();
-const matched = P.filter(r => r.engine_forecast);
-const polymarket = {
-  profile: "https://polymarket.com/@pred-iq", wallet: "0x75b159e760f6fcc9ff00f96449160736e1fad32e",
-  from: P[0].hour_start_utc, to: P.at(-1).hour_start_utc, ...book(P),
-  avg_entry_price: r4(sum(P, "stake_usdc") / sum(P, "shares")),
-  months: pm.map(m => ({ month: m, ...book(P.filter(r => r.hour_start_utc.startsWith(m))) })),
-  entry_early: book(P.filter(r => +r.entry_minute >= 0 && +r.entry_minute < 10)),
-  entry_m15: book(P.filter(r => +r.entry_minute >= 10)),
-  engine_match: { overlap: matched.length, same_side: matched.filter(r => r.engine_forecast === r.side).length },
-};
-
-writeFileSync(join(root, "src/data/track-record.json"), JSON.stringify({ engine, polymarket }, null, 1) + "\n");
-console.log(JSON.stringify({ engine: { ...engine, months: engine.months.length }, polymarket: { ...polymarket, months: polymarket.months.length } }, null, 1));
+writeFileSync(join(root, "src/data/track-record.json"), JSON.stringify({ engine }, null, 1) + "\n");
+console.log(JSON.stringify({ engine: { ...engine, months: engine.months.length } }, null, 1));
